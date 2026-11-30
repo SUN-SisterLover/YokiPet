@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=YokiPet
+Comment=YokiPet PNG desktop pet
+Exec=YokiPet
+Icon=yoki-pet
+Categories=Game;Utility;
+Terminal=false

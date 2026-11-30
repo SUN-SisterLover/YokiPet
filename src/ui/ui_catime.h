@@ -1,0 +1,62 @@
+#ifndef YOKIPET_UI_CATIME_H
+#define YOKIPET_UI_CATIME_H
+
+#include <stdbool.h>
+#include "nuklear_config.h"
+
+#define YOKIPET_UI_MARGIN 8.0f
+#define YOKIPET_UI_HEADER_HEIGHT 56.0f
+#define YOKIPET_UI_SIDEBAR_WIDTH 148.0f
+#define YOKIPET_UI_SIDEBAR_NARROW 84.0f
+
+typedef struct YokiPetUIPalette {
+    struct nk_color background;
+    struct nk_color surface;
+    struct nk_color surface_glass;
+    struct nk_color field;
+    struct nk_color border;
+    struct nk_color border_subtle;
+    struct nk_color text;
+    struct nk_color muted;
+    struct nk_color accent;
+    struct nk_color accent_hover;
+    struct nk_color accent_pressed;
+    struct nk_color pink;
+    struct nk_color pink_hover;
+    struct nk_color hover;
+    struct nk_color hover_pink;
+    struct nk_color selection;
+    struct nk_color danger;
+    struct nk_color danger_background;
+    bool effects;
+} YokiPetUIPalette;
+
+YokiPetUIPalette yokipet_ui_palette(bool dark);
+bool yokipet_ui_dark(const struct nk_context *context);
+void yokipet_ui_apply_theme(struct nk_context *context, bool dark);
+void yokipet_ui_shell_draw(struct nk_context *context, float width,
+    float height, bool dark, bool native_frame);
+typedef void (*YokiPetUIIconDraw)(void *userdata,
+    struct nk_command_buffer *canvas, int icon, struct nk_rect bounds,
+    struct nk_color color);
+bool yokipet_ui_header(struct nk_context *context, const char *title,
+    const struct nk_user_font *font, unsigned int logo_texture,
+    bool *title_clicked, bool interactive, bool dark);
+bool yokipet_ui_content_header(struct nk_context *context,
+    const char *title, int icon, bool interactive, bool dark);
+void yokipet_ui_tabs(struct nk_context *context, const char *const *labels,
+    const int *icons, int count, int *active, bool interactive, bool dark,
+    float available_height,
+    YokiPetUIIconDraw draw_icon, void *icon_userdata);
+void yokipet_ui_set_icons(YokiPetUIIconDraw draw_icon,
+    void *icon_userdata);
+bool yokipet_ui_draw_icon(struct nk_command_buffer *canvas, int icon,
+    struct nk_rect bounds, struct nk_color color);
+void yokipet_ui_fallback_icon(struct nk_command_buffer *canvas,
+    int icon, struct nk_rect bounds, struct nk_color color);
+float yokipet_ui_sidebar_width(float window_width);
+bool yokipet_ui_close_hit(float x, float y, float width);
+bool yokipet_ui_title_link_hit(float x, float y, float width);
+bool yokipet_ui_title_drag_hit(float x, float y, float width);
+
+#endif

@@ -1,0 +1,306 @@
+{
+  "update": {"title":"소프트웨어 업데이트","check":"업데이트 확인","wait":"GitHub 릴리스 확인 중…","failed":"업데이트를 시작할 수 없습니다."},
+  "reference": {
+    "cancel": "취소",
+    "replace": "교체",
+    "replacePrompt": "현재 참고 이미지를 교체할까요?",
+    "title": "빠른 참고",
+    "drop": "클릭 / 드롭",
+    "open": "열기",
+    "rank": "고정 순서",
+    "pin": "항상 위",
+    "pass": "클릭 통과",
+    "opacity": "불투명도",
+    "unsupported": "이 화면에서는 클릭 통과를 지원하지 않습니다."
+  },
+  "pages": {
+    "main": {
+      "hints": {
+        "redrawing": "다시 그리는 중...",
+        "switching": "전환 중..."
+      }
+    },
+    "preference": {
+      "title": "환경 설정",
+      "cat": {
+        "title": "표시",
+        "labels": {
+          "modelSettings": "모델 설정",
+          "mirrorMode": "미러 모드",
+          "mouseMirror": "마우스 반전",
+          "mouseCentered": "마우스를 데스크톱 펫 중심으로",
+          "ignoreMouse": "마우스 이벤트 무시",
+          "windowSettings": "창 설정",
+          "passThrough": "클릭 통과",
+          "alwaysOnTop": "항상 위",
+          "keepInScreen": "화면 안에 유지",
+          "windowSize": "전체 크기",
+          "opacity": "불투명도",
+          "autoReleaseDelay": "자동 해제 지연",
+          "hideOnHover": "마우스를 올리면 숨기기",
+          "maxFPS": "최대 프레임 속도"
+        },
+        "hints": {
+          "passThrough": "활성화하면 클릭이 창에 영향을 주지 않고 뒤로 통과합니다.",
+          "alwaysOnTop": "활성화하면 창이 다른 모든 창 위에 유지됩니다.",
+          "keepInScreen": "활성화하면 창이 자동으로 화면 경계 안에 유지됩니다.",
+          "windowSize": "마우스를 창 가장자리로 이동하거나 Shift를 누른 채 오른쪽 버튼으로 끌어 크기를 조절합니다.",
+          "hideOnHover": "활성화하면 마우스를 올렸을 때 창이 자동으로 숨겨집니다. 지연 시간을 설정할 수 있으며 0은 즉시 숨김입니다."
+        },
+        "sound": {
+          "section": "클릭 사운드",
+          "enabled": "캐릭터를 클릭할 때 소리 재생",
+          "volume": "음량",
+          "file": "오디오 파일",
+          "defaultFile": "내장 사운드",
+          "select": "오디오 선택",
+          "preview": "미리 듣기",
+          "play": "재생",
+          "reset": "사운드 초기화",
+          "resetHint": "내장 사운드 사용",
+          "restore": "기본값 복원",
+          "updated": "클릭 사운드가 업데이트되었습니다"
+        }
+      },
+      "general": {
+        "title": "일반",
+        "labels": {
+          "appSettings": "앱 설정",
+          "launchOnStartup": "시작할 때 실행",
+          "showTrayIcon": "트레이 아이콘 표시",
+          "appearanceSettings": "모양 설정",
+          "themeMode": "테마",
+          "language": "언어",
+          "permissionsSettings": "권한 설정",
+          "inputMonitoringPermission": "입력 모니터링 권한",
+          "administratorPermission": "관리자"
+        },
+        "options": {
+          "auto": "시스템",
+          "lightMode": "라이트",
+          "darkMode": "다크"
+        },
+        "hints": {
+          "showTrayIcon": "활성화하면 시스템 트레이에 앱 아이콘이 표시됩니다.",
+          "inputMonitoringPermission": "시스템의 키보드와 마우스 이벤트를 받으려면 입력 모니터링을 활성화하세요.",
+          "inputMonitoringPermissionGuide": "앱이 시스템의 키보드와 마우스 이벤트를 받으려면 입력 모니터링 권한이 필요합니다.\n\n단계:\n1. 시스템 설정 > 개인정보 보호 및 보안 > 입력 모니터링을 엽니다.\n2. YokiPet이 이미 목록에 있으면 선택하고 \"-\" 버튼을 눌러 제거합니다.\n3. \"+\" 버튼을 눌러 YokiPet을 찾아 추가합니다.\n4. 권한을 적용하려면 앱을 다시 시작합니다.",
+          "administratorPermission": "앱을 관리자로 실행하면 일부 시스템 키와 입력 이벤트를 더 안정적으로 캡처할 수 있습니다.",
+          "administratorPermissionGuide": "일부 시스템 키와 입력 이벤트를 더 안정적으로 캡처하려면 앱을 관리자로 실행하는 것이 좋습니다.\n\n방법:\n1. 먼저 앱을 종료합니다.\n2. 파일 탐색기에서 앱의 exe 파일 또는 바로 가기를 찾습니다.\n3. 실행 방법을 선택합니다:\n   - 한 번만: 마우스 오른쪽 버튼을 누르고 \"관리자 권한으로 실행\"을 선택합니다.\n   - 항상: 오른쪽 클릭 > 속성 > 호환성 > \"관리자 권한으로 이 프로그램 실행\" 선택 > 확인."
+        },
+        "status": {
+          "authorized": "허용됨",
+          "adminEnabled": "활성화됨",
+          "authorize": "활성화",
+          "viewGuide": "안내 보기"
+        },
+        "buttons": {
+          "openNow": "지금 열기",
+          "openLater": "나중에 열기",
+          "setLater": "나중에 설정",
+          "exitApp": "앱 종료"
+        }
+      },
+      "model": {
+        "title": "모델",
+        "labels": {
+          "defaultCharacter": "기본 캐릭터",
+          "deleteModel": "모델 삭제",
+          "nearbyModels": "주변 폴더"
+        },
+        "adjust": {
+          "title": "위치 미세 조정",
+          "reference": "도구 링 미리보기",
+          "size": "PNG 크기",
+          "hint": "드래그로 이동, 휠로 크기 조절",
+          "reset": "위치 초기화"
+        },
+        "hints": {
+          "deleteSuccess": "삭제 완료",
+          "deleteModel": "이 모델을 삭제하시겠습니까?",
+          "importSuccess": "가져오기 완료",
+          "clickOrDragToImport": "클릭하거나 여기로 끌어와 가져오기",
+          "openDirectoryFailed": "모델 폴더를 열 수 없습니다"
+        },
+        "tooltips": {
+          "createModel": "모델 만들기",
+          "convertModel": "모델 변환",
+          "moreModels": "더 많은 모델"
+        },
+        "behaviorModal": {
+          "title": "모션 및 표정",
+          "labels": {
+            "motion": "모션",
+            "expression": "표정",
+            "motionIndex": "모션 {index}",
+            "motionGroupIndex": "모션 그룹 {index}",
+            "expressionIndex": "표정 {index}"
+          }
+        }
+      },
+      "schedule": {
+        "title": "일정",
+        "today": "오늘",
+        "add": "새 주문",
+        "name": "이름",
+        "nameHint": "주문 이름",
+        "start": "시작",
+        "end": "종료",
+        "color": "색상",
+        "hint": "날짜로 시작/종료 설정",
+        "empty": "주문이 없습니다. +를 눌러 추가하세요.",
+        "summary": "이번 달 %d건",
+        "save": "저장",
+        "nameRequired": "이름을 입력하세요",
+        "tooMany": "주문 목록이 가득 찼습니다",
+        "usage": "사용 유형",
+        "usagePrivate": "개인",
+        "usageCommercial": "상업",
+        "price": "실수령 가격",
+        "pricePaid": "유료",
+        "priceFree": "무료",
+        "priceAmount": "금액",
+        "source": "출처",
+        "sourceBilibili": "Bilibili",
+        "sourceHuajia": "画加",
+        "sourceMili": "米画师",
+        "category": "원고 유형",
+        "categoryChibi": "SD",
+        "categoryHalf": "반신",
+        "categoryFull": "전신",
+        "optionName": "새 옵션",
+        "optionRequired": "옵션 이름을 입력하세요",
+        "optionFull": "옵션을 더 추가할 수 없습니다",
+        "addOption": "추가",
+        "edit": "주문 편집",
+        "progress": "진행 상황",
+        "progressNotStarted": "시작 전",
+        "progressWorking": "작업 중",
+        "progressDone": "완료",
+        "details": "상세",
+        "detailsHint": "구체적인 요구 사항과 메모",
+        "images": "이미지",
+        "imagesFull": "이미지는 최대 3장",
+        "imageInvalid": "PNG/JPG/WEBP/BMP 이미지를 선택하세요",
+        "imageFailed": "이미지를 추가할 수 없습니다",
+        "saveFailed": "주문을 저장할 수 없습니다",
+        "imagesHint": "클릭하거나 이미지를 여기로 끌어오세요",
+        "imagesDrop": "클릭 / 드롭",
+        "weekdays": "일 월 화 수 목 금 토"
+      },
+      "shortcut": {
+        "title": "단축키",
+        "labels": {
+          "toggleCat": "펫 표시 전환",
+          "togglePreferences": "환경 설정 표시 전환",
+          "mirrorMode": "미러 모드",
+          "passThrough": "클릭 통과",
+          "alwaysOnTop": "항상 위"
+        },
+        "hints": {
+          "toggleCat": "펫 창을 표시하거나 숨깁니다.",
+          "togglePreferences": "환경 설정 창을 표시하거나 숨깁니다.",
+          "mirrorMode": "펫의 미러 모드를 전환합니다.",
+          "passThrough": "펫 창의 클릭 통과 여부를 전환합니다.",
+          "alwaysOnTop": "펫 창을 항상 위에 둘지 전환합니다."
+        }
+      },
+      "about": {
+        "title": "정보",
+        "labels": {
+          "aboutApp": "앱 정보",
+          "appLog": "앱 로그"
+        },
+        "hints": {
+          "copySuccess": "복사 완료"
+        },
+        "buttons": {
+          "copy": "복사",
+          "viewLog": "로그 보기"
+        }
+      }
+    }
+  },
+  "components": {
+    "shortcut": {
+      "hints": {
+        "pressRecordShortcut": "키를 눌러 단축키 기록",
+        "clickRecordShortcut": "클릭하여 단축키 기록",
+        "alreadyUsed": "이미 사용 중인 단축키입니다. 다른 단축키를 선택하세요."
+      }
+    }
+  },
+  "composables": {
+    "useAppMenu": {
+      "labels": {
+        "preference": "환경 설정...",
+        "hideCat": "펫 숨기기",
+        "showCat": "펫 표시",
+        "passThrough": "클릭 통과",
+        "alwaysOnTop": "항상 위",
+        "windowSize": "창 크기",
+        "opacity": "불투명도",
+        "motion": "모션",
+        "expression": "표정",
+        "overallSizeHint": "도구 링과 PNG의 크기를 함께 조절합니다.",
+        "wheelOpacityHint": "Ctrl+휠: 불투명도",
+        "quitApp": "앱 종료",
+        "model": "모델",
+        "addModel": "모델 추가"
+      }
+    }
+  },
+  "native": {
+    "alarm": {
+      "title": "이벤트",
+      "orders": "미완료 의뢰",
+      "timer": "타이머",
+      "clear": "모두 완료했어요!",
+      "deleteOrder": "주문 삭제",
+      "done": "완료",
+      "date": "날짜 (YYYY-MM-DD)",
+      "time": "시간 (HH:MM)",
+      "message": "이벤트 이름",
+      "add": "저장",
+      "invalid": "유효한 미래 날짜와 시간을 입력하세요.",
+      "invalidText": "이벤트 이름을 입력하세요. 최대 64개입니다.",
+      "pending": "예정된 이벤트",
+      "empty": "등록된 이벤트 없음",
+      "down": "카운트다운",
+      "up": "스톱워치",
+      "minutes": "분",
+      "seconds": "초",
+      "pause": "일시 정지",
+      "start": "시작",
+      "resume": "계속",
+      "reset": "초기화",
+      "duration": "먼저 시간을 설정하세요.",
+      "finished": "시간이 되었어요!",
+      "untilStart": "시작까지",
+      "untilEnd": "종료까지",
+      "overdue": "기한 초과",
+      "days": "일",
+      "hours": "시간",
+      "exit": "타이머 종료"
+    },
+    "modelLoadFailed": "이 모델을 표시할 수 없습니다",
+    "noBehaviors": "항목 없음",
+    "shortcut": {
+      "toggleCat": "표시/숨기기",
+      "preferences": "환경 설정",
+      "mirror": "미러",
+      "passThrough": "클릭 통과",
+      "alwaysOnTop": "항상 위"
+    },
+    "hoverDelay": "호버 지연(초)",
+    "modeStandard": "표준",
+    "modeKeyboard": "키보드",
+    "modeGamepad": "게임패드",
+    "cancel": "취소",
+    "delete": "삭제",
+    "select": "선택",
+    "selected": "선택됨",
+    "import": "가져오기",
+    "done": "완료",
+    "builtIn": "내장"
+  }
+}

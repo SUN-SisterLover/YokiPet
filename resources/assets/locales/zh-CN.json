@@ -1,0 +1,306 @@
+{
+  "update": {"title":"软件更新","check":"检查更新","wait":"正在检查 GitHub 上的正式版本…","failed":"无法启动更新程序。"},
+  "reference": {
+    "cancel": "取消",
+    "replace": "替换",
+    "replacePrompt": "替换当前参考图吗？",
+    "title": "快速参考",
+    "drop": "点击 / 拖入",
+    "open": "选图",
+    "rank": "置顶顺序",
+    "pin": "置顶",
+    "pass": "鼠标穿透",
+    "opacity": "透明度",
+    "unsupported": "当前显示环境不支持鼠标穿透。"
+  },
+  "pages": {
+    "main": {
+      "hints": {
+        "redrawing": "重绘中...",
+        "switching": "切换中..."
+      }
+    },
+    "preference": {
+      "title": "偏好设置",
+      "cat": {
+        "title": "显示设置",
+        "labels": {
+          "modelSettings": "模型设置",
+          "mirrorMode": "镜像模式",
+          "mouseMirror": "鼠标镜像",
+          "mouseCentered": "鼠标以桌宠为中心",
+          "ignoreMouse": "忽略鼠标事件",
+          "windowSettings": "窗口设置",
+          "passThrough": "窗口穿透",
+          "alwaysOnTop": "窗口置顶",
+          "keepInScreen": "保持在屏幕内",
+          "windowSize": "整体大小",
+          "opacity": "不透明度",
+          "autoReleaseDelay": "按键自动释放延迟",
+          "hideOnHover": "鼠标移入隐藏",
+          "maxFPS": "最大帧率"
+        },
+        "hints": {
+          "passThrough": "启用后，窗口不影响对其他应用程序的操作。",
+          "alwaysOnTop": "启用后，窗口始终显示在其他应用程序上方。",
+          "keepInScreen": "启用后，窗口会自动调整位置，防止超出屏幕边界。",
+          "windowSize": "将鼠标移至窗口边缘，或按住 Shift 并右键拖动，也可以调整窗口大小。",
+          "hideOnHover": "启用后，鼠标悬停窗口时自动隐藏。可设置延迟时间，0 表示立即隐藏。"
+        },
+        "sound": {
+          "section": "点按音效",
+          "enabled": "点按角色时发声",
+          "volume": "音效音量",
+          "file": "音频文件",
+          "defaultFile": "内置音效",
+          "select": "选择音频",
+          "preview": "音效试听",
+          "play": "试听",
+          "reset": "重置音效",
+          "resetHint": "使用内置短音效",
+          "restore": "恢复默认",
+          "updated": "点按音效已更新"
+        }
+      },
+      "general": {
+        "title": "通用设置",
+        "labels": {
+          "appSettings": "应用设置",
+          "launchOnStartup": "开机自启动",
+          "showTrayIcon": "显示托盘图标",
+          "appearanceSettings": "外观设置",
+          "themeMode": "主题",
+          "language": "语言",
+          "permissionsSettings": "权限设置",
+          "inputMonitoringPermission": "输入监控权限",
+          "administratorPermission": "管理员身份"
+        },
+        "options": {
+          "auto": "跟随系统",
+          "lightMode": "亮色模式",
+          "darkMode": "暗色模式"
+        },
+        "hints": {
+          "showTrayIcon": "启用后，在系统托盘中显示应用图标。",
+          "inputMonitoringPermission": "开启输入监控权限，以便接收系统的键盘和鼠标事件来响应你的操作。",
+          "inputMonitoringPermissionGuide": "开启输入监控权限后，应用才能接收系统的键盘和鼠标事件，从而响应你的操作。\n\n操作方式：\n1. 打开「系统设置」→「隐私与安全性」→「输入监控」。\n2. 若列表中已存在 YokiPet，请先选中它，点击「-」按钮将其删除。\n3. 点击「+」按钮，找到并添加 YokiPet 应用。\n4. 重启应用，以确保权限正式生效。",
+          "administratorPermission": "以管理员身份运行应用，可以更稳定地捕获部分系统级按键与输入事件。",
+          "administratorPermissionGuide": "为了能更稳定地捕获部分系统级按键与输入事件，建议以管理员身份运行应用。\n\n操作方式：\n1. 先退出应用。\n2. 在资源管理器中找到应用的 exe 或快捷方式。\n3. 根据需要选择启动方式：\n   • 仅本次：右键并选择「以管理员身份运行」。\n   • 永久默认：右键 → 属性 → 兼容性选项卡 → 勾选「以管理员身份运行此程序」→ 确定。"
+        },
+        "status": {
+          "authorized": "已授权",
+          "adminEnabled": "已启用",
+          "authorize": "去授权",
+          "viewGuide": "查看操作说明"
+        },
+        "buttons": {
+          "openNow": "前往开启",
+          "openLater": "稍后开启",
+          "setLater": "稍后设置",
+          "exitApp": "退出应用"
+        }
+      },
+      "model": {
+        "title": "模型管理",
+        "labels": {
+          "deleteModel": "删除模型",
+          "nearbyModels": "附近目录下",
+          "defaultCharacter": "默认角色"
+        },
+        "adjust": {
+          "title": "位置微调",
+          "reference": "工具轮盘预览",
+          "size": "PNG 大小",
+          "hint": "拖动移位，滚轮缩放 PNG",
+          "reset": "重置位置"
+        },
+        "hints": {
+          "deleteSuccess": "删除成功",
+          "deleteModel": "你确定要删除此模型吗？",
+          "importSuccess": "导入成功",
+          "clickOrDragToImport": "点击或拖动至此区域导入",
+          "openDirectoryFailed": "无法打开模型目录"
+        },
+        "tooltips": {
+          "createModel": "制作模型",
+          "convertModel": "转换模型",
+          "moreModels": "更多模型"
+        },
+        "behaviorModal": {
+          "title": "动作与表情",
+          "labels": {
+            "motion": "动作",
+            "expression": "表情",
+            "motionIndex": "动作{index}",
+            "motionGroupIndex": "动作组{index}",
+            "expressionIndex": "表情{index}"
+          }
+        }
+      },
+      "schedule": {
+        "title": "排单",
+        "today": "今天",
+        "add": "新建排单",
+        "name": "单名",
+        "nameHint": "输入单名",
+        "start": "启程",
+        "end": "结束",
+        "color": "颜色",
+        "hint": "点击右侧日期设置启程和结束",
+        "empty": "还没有排单，点击右上角 + 新建",
+        "summary": "本月 %d 个排单",
+        "save": "保存",
+        "nameRequired": "请输入单名",
+        "tooMany": "排单数量已达上限",
+        "usage": "使用类型",
+        "usagePrivate": "私用",
+        "usageCommercial": "商用",
+        "price": "实收价格",
+        "pricePaid": "有偿",
+        "priceFree": "无偿",
+        "priceAmount": "金额",
+        "source": "来源",
+        "sourceBilibili": "B站工坊",
+        "sourceHuajia": "画加",
+        "sourceMili": "米画师",
+        "category": "稿件类别",
+        "categoryChibi": "Q版",
+        "categoryHalf": "半身",
+        "categoryFull": "全身",
+        "optionName": "新选项",
+        "optionRequired": "请输入选项名称",
+        "optionFull": "选项数量已达上限",
+        "addOption": "添加",
+        "edit": "编辑排单",
+        "progress": "完成度",
+        "progressNotStarted": "未开工",
+        "progressWorking": "工作中",
+        "progressDone": "已完成",
+        "details": "详细要求",
+        "detailsHint": "填写具体要求、参考说明…",
+        "images": "图片",
+        "imagesFull": "最多添加 3 张图片",
+        "imageInvalid": "请选择 PNG/JPG/WEBP/BMP 图片",
+        "imageFailed": "图片添加失败",
+        "saveFailed": "保存失败",
+        "imagesHint": "点击或拖动图片到这里",
+        "imagesDrop": "点击 / 拖入",
+        "weekdays": "日 一 二 三 四 五 六"
+      },
+      "shortcut": {
+        "title": "快捷键",
+        "labels": {
+          "toggleCat": "打开猫咪",
+          "togglePreferences": "打开偏好设置",
+          "mirrorMode": "镜像模式",
+          "passThrough": "窗口穿透",
+          "alwaysOnTop": "窗口置顶"
+        },
+        "hints": {
+          "toggleCat": "切换猫咪窗口的显示与隐藏。",
+          "togglePreferences": "切换偏好设置窗口的显示与隐藏。",
+          "mirrorMode": "切换猫咪的镜像模式。",
+          "passThrough": "切换猫咪窗口是否可穿透。",
+          "alwaysOnTop": "切换猫咪窗口是否置顶。"
+        }
+      },
+      "about": {
+        "title": "关于",
+        "labels": {
+          "aboutApp": "关于软件",
+          "appLog": "软件日志"
+        },
+        "hints": {
+          "copySuccess": "复制成功"
+        },
+        "buttons": {
+          "copy": "复制",
+          "viewLog": "查看日志"
+        }
+      }
+    }
+  },
+  "components": {
+    "shortcut": {
+      "hints": {
+        "pressRecordShortcut": "按下录制快捷键",
+        "clickRecordShortcut": "点击录制快捷键",
+        "alreadyUsed": "该快捷键已被使用，请选择其他组合。"
+      }
+    }
+  },
+  "composables": {
+    "useAppMenu": {
+      "labels": {
+        "preference": "设置",
+        "hideCat": "隐藏",
+        "showCat": "显示",
+        "passThrough": "鼠标穿透",
+        "alwaysOnTop": "置顶",
+        "windowSize": "大小",
+        "opacity": "透明度",
+        "motion": "动作",
+        "expression": "表情",
+        "overallSizeHint": "等比缩放桌宠的工具轮盘和 PNG",
+        "wheelOpacityHint": "Ctrl+滚轮调整透明度",
+        "quitApp": "退出",
+        "model": "模型",
+        "addModel": "添加模型"
+      }
+    }
+  },
+  "native": {
+    "alarm": {
+      "title": "事件",
+      "orders": "未完成订单",
+      "timer": "计时器",
+      "clear": "订单都完成啦",
+      "deleteOrder": "删除订单",
+      "done": "标为完成",
+      "date": "日期（年-月-日）",
+      "time": "时间（时:分）",
+      "message": "事件名",
+      "add": "保存事件",
+      "invalid": "请输入有效的未来日期和时间。",
+      "invalidText": "请输入事件名，最多可添加 64 个事件。",
+      "pending": "待办事件",
+      "empty": "还没有添加事件",
+      "down": "倒计时",
+      "up": "正计时",
+      "minutes": "分钟",
+      "seconds": "秒",
+      "pause": "暂停",
+      "start": "开始",
+      "resume": "继续",
+      "reset": "重置",
+      "duration": "请先设置倒计时时长。",
+      "finished": "时间到啦！",
+      "untilStart": "距离开始",
+      "untilEnd": "距离结束",
+      "overdue": "已逾期",
+      "days": "天",
+      "hours": "小时",
+      "exit": "退出计时器"
+    },
+    "modelLoadFailed": "\u6a21\u578b\u65e0\u6cd5\u663e\u793a",
+    "noBehaviors": "暂无可用项目",
+    "shortcut": {
+      "toggleCat": "显示/隐藏",
+      "preferences": "设置",
+      "mirror": "镜像",
+      "passThrough": "鼠标穿透",
+      "alwaysOnTop": "置顶"
+    },
+    "hoverDelay": "悬停隐藏延迟（秒）",
+    "modeStandard": "标准模式",
+    "modeKeyboard": "键盘模式",
+    "modeGamepad": "手柄模式",
+    "cancel": "取消",
+    "delete": "删除",
+    "select": "选择",
+    "selected": "已选择",
+    "import": "导入",
+    "done": "完成",
+    "builtIn": "内置"
+  }
+}

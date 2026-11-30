@@ -1,0 +1,306 @@
+{
+  "update": {"title":"ソフトウェア更新","check":"更新を確認","wait":"GitHub のリリースを確認中…","failed":"更新を開始できませんでした。"},
+  "reference": {
+    "cancel": "キャンセル",
+    "replace": "置き換える",
+    "replacePrompt": "現在の参考画像を置き換えますか？",
+    "title": "クイック資料",
+    "drop": "クリック / ドロップ",
+    "open": "画像を開く",
+    "rank": "固定順",
+    "pin": "最前面",
+    "pass": "クリック透過",
+    "opacity": "不透明度",
+    "unsupported": "この画面ではクリック透過を使用できません。"
+  },
+  "pages": {
+    "main": {
+      "hints": {
+        "redrawing": "再描画中...",
+        "switching": "切り替え中..."
+      }
+    },
+    "preference": {
+      "title": "設定",
+      "cat": {
+        "title": "表示",
+        "labels": {
+          "modelSettings": "モデル設定",
+          "mirrorMode": "ミラーモード",
+          "mouseMirror": "マウスを反転",
+          "mouseCentered": "マウスをデスクトップペット中心にする",
+          "ignoreMouse": "マウスイベントを無視",
+          "windowSettings": "ウィンドウ設定",
+          "passThrough": "クリックを透過",
+          "alwaysOnTop": "常に手前に表示",
+          "keepInScreen": "画面内に保持",
+          "windowSize": "全体のサイズ",
+          "opacity": "不透明度",
+          "autoReleaseDelay": "自動リリースまでの時間",
+          "hideOnHover": "ホバー時に非表示",
+          "maxFPS": "最大フレームレート"
+        },
+        "hints": {
+          "passThrough": "有効にすると、クリックはウィンドウに影響せず背後へ通過します。",
+          "alwaysOnTop": "有効にすると、ウィンドウがほかのすべてのウィンドウより手前に表示されます。",
+          "keepInScreen": "有効にすると、ウィンドウが自動的に画面の範囲内に収まります。",
+          "windowSize": "マウスをウィンドウ端へ移動するか、Shiftキーを押しながら右ドラッグしてサイズを変更します。",
+          "hideOnHover": "有効にすると、マウスを重ねたときにウィンドウが自動的に隠れます。遅延を設定でき、0ではすぐに隠れます。"
+        },
+        "sound": {
+          "section": "クリック音效",
+          "enabled": "キャラクターをクリックしたときに再生",
+          "volume": "音量",
+          "file": "音声ファイル",
+          "defaultFile": "内蔵サウンド",
+          "select": "音声を選択",
+          "preview": "試聴",
+          "play": "再生",
+          "reset": "サウンドをリセット",
+          "resetHint": "内蔵サウンドを使用",
+          "restore": "デフォルトに戻す",
+          "updated": "クリック音效を更新しました"
+        }
+      },
+      "general": {
+        "title": "一般",
+        "labels": {
+          "appSettings": "アプリ設定",
+          "launchOnStartup": "起動時に実行",
+          "showTrayIcon": "トレイアイコンを表示",
+          "appearanceSettings": "外観設定",
+          "themeMode": "テーマ",
+          "language": "言語",
+          "permissionsSettings": "権限設定",
+          "inputMonitoringPermission": "入力監視の権限",
+          "administratorPermission": "管理者"
+        },
+        "options": {
+          "auto": "システム",
+          "lightMode": "ライト",
+          "darkMode": "ダーク"
+        },
+        "hints": {
+          "showTrayIcon": "有効にすると、システムトレイにアプリアイコンを表示します。",
+          "inputMonitoringPermission": "システムからキーボードとマウスのイベントを受け取るには、入力監視を有効にしてください。",
+          "inputMonitoringPermissionGuide": "システムからキーボードとマウスのイベントを受け取るには、入力監視の権限が必要です。\n\n手順：\n1. システム設定 > プライバシーとセキュリティ > 入力監視を開きます。\n2. YokiPetがすでに一覧にある場合は選択し、\"-\"ボタンで削除します。\n3. \"+\"ボタンをクリックしてYokiPetを探し、追加します。\n4. 権限を反映するため、アプリを再起動します。",
+          "administratorPermission": "管理者として実行すると、一部のシステムキーや入力イベントをより確実に取得できます。",
+          "administratorPermissionGuide": "一部のシステムキーや入力イベントをより確実に取得するため、アプリを管理者として実行することを推奨します。\n\n手順：\n1. まずアプリを終了します。\n2. エクスプローラーでアプリのexeファイルまたはショートカットを探します。\n3. 起動方法を選びます：\n   - 今回のみ：右クリックして\"管理者として実行\"を選びます。\n   - 常に：右クリック > プロパティ > 互換性 > \"管理者としてこのプログラムを実行する\"にチェック > OK。"
+        },
+        "status": {
+          "authorized": "許可済み",
+          "adminEnabled": "有効",
+          "authorize": "有効にする",
+          "viewGuide": "手順を表示"
+        },
+        "buttons": {
+          "openNow": "今すぐ開く",
+          "openLater": "後で開く",
+          "setLater": "後で設定",
+          "exitApp": "アプリを終了"
+        }
+      },
+      "model": {
+        "title": "モデル",
+        "labels": {
+          "deleteModel": "モデルを削除",
+          "nearbyModels": "近くのフォルダー",
+          "defaultCharacter": "デフォルト"
+        },
+        "adjust": {
+          "title": "位置の微調整",
+          "reference": "ツールリングのプレビュー",
+          "size": "PNG サイズ",
+          "hint": "ドラッグで移動、ホイールで拡大・縮小",
+          "reset": "位置をリセット"
+        },
+        "hints": {
+          "deleteSuccess": "削除しました",
+          "deleteModel": "このモデルを削除しますか？",
+          "importSuccess": "インポートしました",
+          "clickOrDragToImport": "クリックまたはここへドラッグしてインポート",
+          "openDirectoryFailed": "モデルフォルダーを開けません"
+        },
+        "tooltips": {
+          "createModel": "モデルを作成",
+          "convertModel": "モデルを変換",
+          "moreModels": "その他のモデル"
+        },
+        "behaviorModal": {
+          "title": "モーションと表情",
+          "labels": {
+            "motion": "モーション",
+            "expression": "表情",
+            "motionIndex": "モーション {index}",
+            "motionGroupIndex": "モーショングループ {index}",
+            "expressionIndex": "表情 {index}"
+          }
+        }
+      },
+      "schedule": {
+        "title": "受注",
+        "today": "今日",
+        "add": "新規受注",
+        "name": "件名",
+        "nameHint": "件名を入力",
+        "start": "開始",
+        "end": "終了",
+        "color": "色",
+        "hint": "日付で開始・終了を設定",
+        "empty": "受注はまだありません。＋で追加",
+        "summary": "今月 %d 件",
+        "save": "保存",
+        "nameRequired": "件名を入力してください",
+        "tooMany": "受注数の上限に達しました",
+        "usage": "使用タイプ",
+        "usagePrivate": "個人",
+        "usageCommercial": "商用",
+        "price": "実収価格",
+        "pricePaid": "有償",
+        "priceFree": "無償",
+        "priceAmount": "金額",
+        "source": "依頼元",
+        "sourceBilibili": "Bilibili",
+        "sourceHuajia": "画加",
+        "sourceMili": "米画师",
+        "category": "イラスト種別",
+        "categoryChibi": "ちび",
+        "categoryHalf": "バスト",
+        "categoryFull": "全身",
+        "optionName": "新しい選択肢",
+        "optionRequired": "選択肢名を入力",
+        "optionFull": "選択肢の上限に達しました",
+        "addOption": "追加",
+        "edit": "受注を編集",
+        "progress": "進捗",
+        "progressNotStarted": "未着手",
+        "progressWorking": "作業中",
+        "progressDone": "完了",
+        "details": "詳細",
+        "detailsHint": "具体的な要望・メモ",
+        "images": "画像",
+        "imagesFull": "画像は3枚まで",
+        "imageInvalid": "PNG/JPG/WEBP/BMP画像を選択",
+        "imageFailed": "画像を追加できませんでした",
+        "saveFailed": "受注を保存できませんでした",
+        "imagesHint": "ここをクリックまたは画像をドロップ",
+        "imagesDrop": "クリック / ドロップ",
+        "weekdays": "日 月 火 水 木 金 土"
+      },
+      "shortcut": {
+        "title": "ショートカット",
+        "labels": {
+          "toggleCat": "ペットの表示を切り替え",
+          "togglePreferences": "設定の表示を切り替え",
+          "mirrorMode": "ミラーモード",
+          "passThrough": "クリックを透過",
+          "alwaysOnTop": "常に手前に表示"
+        },
+        "hints": {
+          "toggleCat": "ペットウィンドウの表示と非表示を切り替えます。",
+          "togglePreferences": "設定ウィンドウの表示と非表示を切り替えます。",
+          "mirrorMode": "ペットのミラーモードを切り替えます。",
+          "passThrough": "ペットウィンドウのクリック透過を切り替えます。",
+          "alwaysOnTop": "ペットウィンドウを常に手前に表示するか切り替えます。"
+        }
+      },
+      "about": {
+        "title": "このアプリについて",
+        "labels": {
+          "aboutApp": "アプリ情報",
+          "appLog": "アプリログ"
+        },
+        "hints": {
+          "copySuccess": "コピーしました"
+        },
+        "buttons": {
+          "copy": "コピー",
+          "viewLog": "ログを表示"
+        }
+      }
+    }
+  },
+  "components": {
+    "shortcut": {
+      "hints": {
+        "pressRecordShortcut": "キーを押してショートカットを記録",
+        "clickRecordShortcut": "クリックしてショートカットを記録",
+        "alreadyUsed": "このショートカットはすでに使用されています。別のものを選んでください。"
+      }
+    }
+  },
+  "composables": {
+    "useAppMenu": {
+      "labels": {
+        "preference": "設定...",
+        "hideCat": "ペットを隠す",
+        "showCat": "ペットを表示",
+        "passThrough": "クリックを透過",
+        "alwaysOnTop": "常に手前に表示",
+        "windowSize": "ウィンドウサイズ",
+        "opacity": "不透明度",
+        "motion": "モーション",
+        "expression": "表情",
+        "overallSizeHint": "ツールリングと PNG を一緒に拡大・縮小します。",
+        "wheelOpacityHint": "Ctrl+ホイール：不透明度",
+        "quitApp": "アプリを終了",
+        "model": "モデル",
+        "addModel": "モデルを追加"
+      }
+    }
+  },
+  "native": {
+    "alarm": {
+      "title": "イベント",
+      "orders": "未完了の依頼",
+      "timer": "タイマー",
+      "clear": "すべて完了！",
+      "deleteOrder": "注文を削除",
+      "done": "完了にする",
+      "date": "日付 (YYYY-MM-DD)",
+      "time": "時刻 (HH:MM)",
+      "message": "イベント名",
+      "add": "保存",
+      "invalid": "未来の有効な日時を入力してください。",
+      "invalidText": "イベント名を入力してください。上限は64件です。",
+      "pending": "予定一覧",
+      "empty": "イベントはありません",
+      "down": "カウントダウン",
+      "up": "ストップウォッチ",
+      "minutes": "分",
+      "seconds": "秒",
+      "pause": "一時停止",
+      "start": "開始",
+      "resume": "再開",
+      "reset": "リセット",
+      "duration": "時間を設定してください。",
+      "finished": "時間です！",
+      "untilStart": "開始まで",
+      "untilEnd": "終了まで",
+      "overdue": "期限超過",
+      "days": "日",
+      "hours": "時間",
+      "exit": "タイマーを終了"
+    },
+    "modelLoadFailed": "このモデルを表示できません",
+    "noBehaviors": "項目がありません",
+    "shortcut": {
+      "toggleCat": "表示/非表示",
+      "preferences": "設定",
+      "mirror": "ミラー",
+      "passThrough": "クリックを透過",
+      "alwaysOnTop": "常に手前に表示"
+    },
+    "hoverDelay": "ホバー遅延（秒）",
+    "modeStandard": "標準",
+    "modeKeyboard": "キーボード",
+    "modeGamepad": "ゲームパッド",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "select": "選択",
+    "selected": "選択済み",
+    "import": "インポート",
+    "done": "完了",
+    "builtIn": "内蔵"
+  }
+}
