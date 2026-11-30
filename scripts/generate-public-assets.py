@@ -1,4 +1,4 @@
-"""Rebuild the public artwork and sound effects using only Pillow and the standard library."""
+"""Rebuild the public artwork and reminder chime using Pillow and the standard library."""
 import math
 import struct
 import wave
@@ -136,5 +136,4 @@ def sound(name, notes):
 
 symbols()
 wheel()
-sound("press.wav", [(690,.095)])
 sound("chime.wav", [(587.33,.23),(783.99,.42)])
