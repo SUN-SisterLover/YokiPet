@@ -4,7 +4,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $masterPath = Join-Path $repoRoot 'resources/icons/icon.png'
 $source = [System.Drawing.Image]::FromFile($masterPath)
 
-function Get-LogoPng([int]$size) {
+function Get-LogoPng([int]$size, [System.Drawing.Image]$image = $source) {
     $bitmap = [System.Drawing.Bitmap]::new($size, $size)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $stream = [System.IO.MemoryStream]::new()
@@ -13,7 +13,7 @@ function Get-LogoPng([int]$size) {
         $graphics.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceCopy
         $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
         $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-        $graphics.DrawImage($source, 0, 0, $size, $size)
+        $graphics.DrawImage($image, 0, 0, $size, $size)
         $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
         return ,$stream.ToArray()
     } finally {
@@ -33,9 +33,8 @@ try {
     if ($source.Width -ne $source.Height -or $source.Width -lt 256) {
         throw 'The master logo must be square and at least 256 x 256.'
     }
-    foreach ($name in @('logo.png', 'logo-mac.png')) {
-        [System.IO.File]::Copy($masterPath, (Join-Path $repoRoot "resources/assets/$name"), $true)
-    }
+    [System.IO.File]::Copy((Join-Path $repoRoot 'resources/assets/logo.png'),
+        (Join-Path $repoRoot 'resources/assets/logo-mac.png'), $true)
     $tray = Get-LogoPng 256
     foreach ($name in @('tray.png', 'tray-mac.png')) {
         [System.IO.File]::WriteAllBytes((Join-Path $repoRoot "resources/assets/$name"), $tray)
@@ -44,7 +43,10 @@ try {
     [System.IO.File]::WriteAllBytes((Join-Path $repoRoot 'resources/icons/512x512.png'), (Get-LogoPng 512))
 
     $sizes = @(16, 24, 32, 48, 64, 128, 256)
-    $frames = @($sizes | ForEach-Object { ,(Get-LogoPng $_) })
+    $windowsIcon = [System.Drawing.Image]::FromFile((Join-Path $repoRoot 'resources/assets/windows-icon.png'))
+    try {
+        $frames = @($sizes | ForEach-Object { ,(Get-LogoPng $_ $windowsIcon) })
+    } finally { $windowsIcon.Dispose() }
     $stream = [System.IO.MemoryStream]::new()
     $writer = [System.IO.BinaryWriter]::new($stream)
     try {

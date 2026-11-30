@@ -113,7 +113,7 @@ Windows 上，轮盘显示在独立的透明窗口中，展开和收起时角色
 2. 运行 `build.bat`，然后运行 `ctest --test-dir build -C Release --output-on-failure`。
 3. 在 GitHub Releases 新建正式版本，标签用 `v` 加同一版本号。上传同一次构建在 `build/Release` 生成的 `YokiPet.exe` 和 `update.json`，发布为 Latest。客户端会自动读取这份清单。
 
-公开版的角色、图标和提醒铃声可用 `python scripts/generate-public-assets.py` 重建，需要 Pillow。内置点按音效取自 `resources/assets/press.wav`。个人导入的素材仅保存在使用者的应用数据目录。
+运行 `python scripts/generate-public-assets.py` 可重建默认角色、工具图标、Windows 图标和提醒铃声，需要 Pillow。设置侧栏使用 `resources/assets/logo.png`，Windows 程序图标使用 `resources/assets/windows-icon.png`，内置点按音效取自 `resources/assets/press.wav`。个人导入的素材仅保存在使用者的应用数据目录。
 
 ## 测试
 

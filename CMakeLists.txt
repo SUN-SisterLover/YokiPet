@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(YokiPet VERSION 0.1.2 DESCRIPTION "YokiPet PNG desktop pet" LANGUAGES C)
+project(YokiPet VERSION 0.1.3 DESCRIPTION "YokiPet PNG desktop pet" LANGUAGES C)
 add_compile_definitions(YOKIPET_VERSION="${PROJECT_VERSION}")
 include(FetchContent)
 include(CTest)
@@ -180,7 +180,7 @@ if(WIN32)
   configure_file(cmake/windows_resources.rc.in
     "${CMAKE_CURRENT_BINARY_DIR}/windows_resources.rc" @ONLY)
   set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/windows_resources.rc"
-    APPEND PROPERTY OBJECT_DEPENDS "${YOKIPET_ASSET_PACK}")
+    APPEND PROPERTY OBJECT_DEPENDS "${YOKIPET_ASSET_PACK}" "${YOKIPET_ICON_RC}")
   target_sources(YokiPet PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/windows_resources.rc")
   add_dependencies(YokiPet yokipet_asset_pack)
   set_target_properties(YokiPet PROPERTIES WIN32_EXECUTABLE TRUE)

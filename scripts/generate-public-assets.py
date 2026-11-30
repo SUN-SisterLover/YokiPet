@@ -1,5 +1,6 @@
 """Rebuild the public artwork and reminder chime using Pillow and the standard library."""
 import math
+import shutil
 import struct
 import wave
 from pathlib import Path
@@ -29,12 +30,14 @@ p.ellipse((132, 306, 168, 323), fill="#f3b8b7")
 p.ellipse((345, 306, 381, 323), fill="#f3b8b7")
 p.ellipse((190, 151, 211, 172), fill="#dff8ec")
 pet.save(MODEL / "pet.png")
-for name in ("logo", "logo-mac", "tray", "tray-mac"):
+shutil.copyfile(ASSETS / "logo.png", ASSETS / "logo-mac.png")
+for name in ("tray", "tray-mac"):
     pet.resize((256, 256), Image.Resampling.LANCZOS).save(ASSETS / (name + ".png"))
 pet.save(ICONS / "icon.png")
 for size in (128, 512):
     pet.resize((size, size), Image.Resampling.LANCZOS).save(ICONS / f"{size}x{size}.png")
-pet.save(ICONS / "icon.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
+with Image.open(ASSETS / "windows-icon.png") as windows_icon:
+    windows_icon.save(ICONS / "icon.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
 pet.save(ICONS / "icon.icns")
 
 def symbols():

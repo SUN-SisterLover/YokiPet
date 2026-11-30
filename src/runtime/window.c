@@ -13,8 +13,12 @@ void yokipet_window_set_icon(YokiPetApp *app, SDL_Window *window) {
     char path[YOKIPET_PATH_CAP];
     YokiPetImage icon = {0};
     YokiPetError error = {0};
-    if (!window || !yokipet_path_join(path, sizeof(path), app->asset_root,
-        "logo.png")) return;
+#ifdef _WIN32
+    const char *filename = "windows-icon.png";
+#else
+    const char *filename = "logo.png";
+#endif
+    if (!window || !yokipet_path_join(path, sizeof(path), app->asset_root, filename)) return;
     if (yokipet_image_load(path, &icon, &error) != YOKIPET_OK) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s", error.message);
         return;

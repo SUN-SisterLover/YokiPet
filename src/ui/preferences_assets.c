@@ -38,7 +38,8 @@ static int raster_size(const YokiPetPreferences *value, int logical) {
 
 void yokipet_preferences_assets_load(YokiPetPreferences *value) {
     yokipet_window_set_icon(value->app, value->window);
-    value->logo_texture = load(value, "logo.png", raster_size(value, 192),
+    /* The 56-unit sidebar artwork grows to 61 units on hover. */
+    value->logo_texture = load(value, "logo.png", raster_size(value, 61),
         &value->logo_width, &value->logo_height);
     int width = 0, height = 0;
     value->icon_texture = load(value, "ui-symbols.png", 0, &width, &height);
