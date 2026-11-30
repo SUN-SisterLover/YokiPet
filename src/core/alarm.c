@@ -32,7 +32,7 @@ void yokipet_alarm_format(int64_t stamp, char *out, size_t cap) {
     if (!local || !strftime(out, cap, "%Y-%m-%d %H:%M", local)) out[0] = 0;
 }
 
-bool yokipet_alarm_add(YokiPetAlarms *list, int64_t due, const char *text) {
+static bool insert_alarm(YokiPetAlarms *list, int64_t due, const char *text, bool announced) {
     if (due <= 0 || !text || !text[strspn(text, " \t\r\n")] ||
         strlen(text) >= YOKIPET_ALARM_TEXT || list->count >= YOKIPET_ALARM_CAP) return false;
     int i = list->count;
@@ -40,16 +40,31 @@ bool yokipet_alarm_add(YokiPetAlarms *list, int64_t due, const char *text) {
         list->items[i] = list->items[i-1];
         --i;
     }
-    list->items[i] = (YokiPetAlarm){.due=due};
+    list->items[i] = (YokiPetAlarm){.due=due, .announced=announced};
     snprintf(list->items[i].text, sizeof(list->items[i].text), "%s", text);
     ++list->count;
     return true;
+}
+
+bool yokipet_alarm_add(YokiPetAlarms *list, int64_t due, const char *text) {
+    return insert_alarm(list, due, text, false);
 }
 
 void yokipet_alarm_remove(YokiPetAlarms *list, int index) {
     if (index < 0 || index >= list->count) return;
     memmove(list->items + index, list->items + index + 1,
         (size_t)(--list->count - index) * sizeof(list->items[0]));
+}
+
+bool yokipet_alarms_mark_due(YokiPetAlarms *list, int64_t now) {
+    bool changed = false;
+    for (int i = 0; i < list->count && list->items[i].due <= now; ++i) {
+        if (!list->items[i].announced) {
+            list->items[i].announced = true;
+            changed = true;
+        }
+    }
+    return changed;
 }
 
 YokiPetResult yokipet_alarms_store(const char *path, const YokiPetAlarms *list,
@@ -66,6 +81,7 @@ YokiPetResult yokipet_alarms_store(const char *path, const YokiPetAlarms *list,
         yyjson_mut_val *item = yyjson_mut_arr_add_obj(doc, array);
         yyjson_mut_obj_add_int(doc, item, "due", list->items[i].due);
         yyjson_mut_obj_add_str(doc, item, "text", list->items[i].text);
+        yyjson_mut_obj_add_bool(doc, item, "announced", list->items[i].announced);
     }
     YokiPetResult result = yokipet_config_write_document(path, doc, "alarms", error);
     yyjson_mut_doc_free(doc);
@@ -83,8 +99,9 @@ YokiPetResult yokipet_alarms_load(const char *path, YokiPetAlarms *list,
     size_t i, n;
     yyjson_val *item;
     yyjson_arr_foreach(array, i, n, item) {
-        yokipet_alarm_add(&loaded, yyjson_get_sint(yyjson_obj_get(item,"due")),
-            yyjson_get_str(yyjson_obj_get(item,"text")));
+        insert_alarm(&loaded, yyjson_get_sint(yyjson_obj_get(item, "due")),
+            yyjson_get_str(yyjson_obj_get(item, "text")),
+            yyjson_is_true(yyjson_obj_get(item, "announced")));
     }
     *list = loaded;
     yyjson_doc_free(doc);

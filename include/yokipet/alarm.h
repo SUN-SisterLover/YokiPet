@@ -25,6 +25,7 @@ typedef struct YokiPetTimer {
 bool yokipet_alarm_time(const char *date, const char *clock, int64_t *out);
 void yokipet_alarm_format(int64_t stamp, char *out, size_t cap);
 bool yokipet_alarm_add(YokiPetAlarms *list, int64_t due, const char *text);
+bool yokipet_alarms_mark_due(YokiPetAlarms *list, int64_t now);
 void yokipet_alarm_remove(YokiPetAlarms *list, int index);
 YokiPetResult yokipet_alarms_store(const char *path, const YokiPetAlarms *list, YokiPetError *error);
 YokiPetResult yokipet_alarms_load(const char *path, YokiPetAlarms *list, YokiPetError *error);

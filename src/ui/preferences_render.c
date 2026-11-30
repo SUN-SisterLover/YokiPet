@@ -39,6 +39,7 @@ static void draw_page(YokiPetPreferences *value, struct nk_context *context) {
     case 1: yokipet_preferences_page_general(value->app, context); break;
     case 2: yokipet_preferences_page_model(value, context); break;
     case 3: yokipet_preferences_page_shortcuts(value, context); break;
+    case 4: yokipet_preferences_page_sound(value->app, context); break;
     default: break;
     }
 }
@@ -78,7 +79,7 @@ static bool draw_shell(YokiPetPreferences *value, struct nk_context *context,
     const char *page_ids[5];
     const char *menus[5];
     int page_icons[5];
-    int page_count = value->studio ? 2 : 4;
+    int page_count = value->studio ? 2 : 5;
     if (value->studio) {
         page_ids[0] = "page-schedule";
         menus[0] = tr(value, "pages.preference.schedule.title", "Schedule");
@@ -91,14 +92,17 @@ static bool draw_shell(YokiPetPreferences *value, struct nk_context *context,
         page_ids[1] = "page-general";
         page_ids[2] = "page-model";
         page_ids[3] = "page-shortcuts";
+        page_ids[4] = "page-sound";
         menus[0] = tr(value, "pages.preference.cat.title", "Cat");
         menus[1] = tr(value, "pages.preference.general.title", "General");
         menus[2] = tr(value, "pages.preference.model.title", "Model");
         menus[3] = tr(value, "pages.preference.shortcut.title", "Shortcuts");
+        menus[4] = tr(value, "pages.preference.sound.title", "Sound Settings");
         page_icons[0] = YOKIPET_UI_ICON_CAT;
         page_icons[1] = YOKIPET_UI_ICON_SETTINGS;
         page_icons[2] = YOKIPET_UI_ICON_WAND;
         page_icons[3] = YOKIPET_UI_ICON_KEYBOARD;
+        page_icons[4] = YOKIPET_UI_ICON_SOUND;
     }
     if (value->page < 0 || value->page >= page_count) value->page = 0;
     bool modal = value->studio ?

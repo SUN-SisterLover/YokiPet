@@ -63,7 +63,7 @@ void yokipet_preferences_show_page(YokiPetPreferences *value, int page) {
     if (!value) return;
     if (value->studio) page = yokipet_schedule_dialog_active(&value->schedule) ? 0 : (page == 1);
     else if (page < 0) page = 0;
-    else if (page > 3) page = 3;
+    else if (page > 4) page = 4;
     if (value->page != page) {
         value->page = page;
         value->scroll_ready[page] = false;

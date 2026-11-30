@@ -62,6 +62,14 @@
           "updated": "Som de clique atualizado"
         }
       },
+      "sound": {
+        "title": "Configurações de som",
+        "reminders": "Sons de lembrete",
+        "event": "No horário do evento",
+        "countdown": "Ao terminar a contagem regressiva",
+        "volume": "Volume dos lembretes",
+        "preview": "Ouvir lembrete"
+      },
       "general": {
         "title": "Geral",
         "labels": {

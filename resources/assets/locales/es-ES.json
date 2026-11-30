@@ -62,6 +62,14 @@
           "updated": "Sonido al pulsar actualizado"
         }
       },
+      "sound": {
+        "title": "Ajustes de sonido",
+        "reminders": "Sonidos de aviso",
+        "event": "Al llegar la hora del evento",
+        "countdown": "Al terminar la cuenta atrás",
+        "volume": "Volumen de los avisos",
+        "preview": "Escuchar el aviso"
+      },
       "general": {
         "title": "General",
         "labels": {

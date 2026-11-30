@@ -7,6 +7,7 @@
 #include <SDL3/SDL.h>
 
 void yokipet_preferences_page_cat(YokiPetApp *app, struct nk_context *context);
+void yokipet_preferences_page_sound(YokiPetApp *app, struct nk_context *context);
 void yokipet_preferences_page_general(YokiPetApp *app, struct nk_context *context);
 void yokipet_preferences_page_model(YokiPetPreferences *value,
     struct nk_context *context);

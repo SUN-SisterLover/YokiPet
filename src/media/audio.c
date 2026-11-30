@@ -9,20 +9,20 @@
 
 struct YokiPetAudio {
     ma_engine engine;
-    ma_sound sound;
+    ma_sound sounds[YOKIPET_AUDIO_CHANNEL_COUNT];
     bool initialized;
-    bool sound_ready;
+    bool ready[YOKIPET_AUDIO_CHANNEL_COUNT];
 };
 
 YokiPetAudio *yokipet_audio_create(void) {
     return calloc(1, sizeof(YokiPetAudio));
 }
 
-void yokipet_audio_stop(YokiPetAudio *audio) {
-    if (!audio || !audio->sound_ready) return;
-    ma_sound_stop(&audio->sound);
-    ma_sound_uninit(&audio->sound);
-    audio->sound_ready = false;
+void yokipet_audio_stop(YokiPetAudio *audio, YokiPetAudioChannel channel) {
+    if (!audio || (unsigned)channel >= YOKIPET_AUDIO_CHANNEL_COUNT || !audio->ready[channel]) return;
+    ma_sound_stop(&audio->sounds[channel]);
+    ma_sound_uninit(&audio->sounds[channel]);
+    audio->ready[channel] = false;
 }
 
 static ma_result init_sound(ma_engine *engine, const char *path, ma_sound *sound) {
@@ -39,9 +39,9 @@ static ma_result init_sound(ma_engine *engine, const char *path, ma_sound *sound
 #endif
 }
 
-YokiPetResult yokipet_audio_play(YokiPetAudio *audio, const char *path,
+YokiPetResult yokipet_audio_play(YokiPetAudio *audio, YokiPetAudioChannel channel, const char *path,
     float volume, YokiPetError *error) {
-    if (!audio || !path || !path[0]) return YOKIPET_ERROR_ARGUMENT;
+    if (!audio || (unsigned)channel >= YOKIPET_AUDIO_CHANNEL_COUNT || !path || !path[0]) return YOKIPET_ERROR_ARGUMENT;
     if (!audio->initialized) {
         ma_result result = ma_engine_init(NULL, &audio->engine);
         if (result != MA_SUCCESS) {
@@ -51,22 +51,23 @@ YokiPetResult yokipet_audio_play(YokiPetAudio *audio, const char *path,
         }
         audio->initialized = true;
     }
-    yokipet_audio_stop(audio);
-    ma_result result = init_sound(&audio->engine, path, &audio->sound);
+    yokipet_audio_stop(audio, channel);
+    ma_sound *sound = &audio->sounds[channel];
+    ma_result result = init_sound(&audio->engine, path, sound);
     if (result != MA_SUCCESS) {
         yokipet_error_set(error, YOKIPET_ERROR_IO,
-            "Cannot load press sound: %s", path);
+            "Cannot load sound: %s", path);
         return YOKIPET_ERROR_IO;
     }
-    audio->sound_ready = true;
+    audio->ready[channel] = true;
     if (volume < 0.0f) volume = 0.0f;
     if (volume > 1.0f) volume = 1.0f;
-    ma_sound_set_volume(&audio->sound, volume);
-    result = ma_sound_start(&audio->sound);
+    ma_sound_set_volume(sound, volume);
+    result = ma_sound_start(sound);
     if (result != MA_SUCCESS) {
-        yokipet_audio_stop(audio);
+        yokipet_audio_stop(audio, channel);
         yokipet_error_set(error, YOKIPET_ERROR_PLATFORM,
-            "Cannot start press sound: %s", path);
+            "Cannot start sound: %s", path);
         return YOKIPET_ERROR_PLATFORM;
     }
     return YOKIPET_OK;
@@ -94,7 +95,8 @@ bool yokipet_audio_validate(const char *path, YokiPetError *error) {
 
 void yokipet_audio_destroy(YokiPetAudio *audio) {
     if (!audio) return;
-    yokipet_audio_stop(audio);
+    for (int i = 0; i < YOKIPET_AUDIO_CHANNEL_COUNT; ++i)
+        yokipet_audio_stop(audio, (YokiPetAudioChannel)i);
     if (audio->initialized) ma_engine_uninit(&audio->engine);
     free(audio);
 }

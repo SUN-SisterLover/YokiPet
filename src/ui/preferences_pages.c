@@ -74,17 +74,19 @@ void yokipet_preferences_page_cat(YokiPetApp *app, struct nk_context *context) {
         "pages.preference.cat.labels.mirrorMode", "Mirror Mode"), "",
         &app->config.model.mirror)) app->dirty = true;
 
-    section_gap(context, 10);
+}
+
+void yokipet_preferences_page_sound(YokiPetApp *app, struct nk_context *context) {
     yokipet_pref_section(context, tr(app, "pages.preference.cat.sound.section",
         "Press Sound"));
     if (yokipet_pref_toggle(context, "press-sound-enabled", tr(app,
         "pages.preference.cat.sound.enabled", "Play sound when the character is clicked"),
         "", &app->config.sound.enabled) && !app->config.sound.enabled)
-        yokipet_audio_stop(app->audio);
+        yokipet_audio_stop(app->audio, YOKIPET_AUDIO_PRESS);
     if (yokipet_pref_slider(context, "press-sound-volume", tr(app,
         "pages.preference.cat.sound.volume", "Sound Volume"), "",
         0.0f, &app->config.sound.volume_percent, 100.0f, 1.0f, 100.0f) &&
-        app->config.sound.volume_percent <= 0.0f) yokipet_audio_stop(app->audio);
+        app->config.sound.volume_percent <= 0.0f) yokipet_audio_stop(app->audio, YOKIPET_AUDIO_PRESS);
     const char *audio_name = app->config.sound.custom_path[0] ?
         yokipet_path_name(app->config.sound.custom_path) : tr(app,
         "pages.preference.cat.sound.defaultFile", "Built-in sound");
@@ -103,8 +105,26 @@ void yokipet_preferences_page_cat(YokiPetApp *app, struct nk_context *context) {
         "pages.preference.cat.sound.reset", "Reset Sound"), tr(app,
         "pages.preference.cat.sound.resetHint", "Use the built-in sound"), tr(app,
         "pages.preference.cat.sound.restore", "Restore Default"))) {
-        yokipet_audio_stop(app->audio);
+        yokipet_audio_stop(app->audio, YOKIPET_AUDIO_PRESS);
         app->config.sound.custom_path[0] = '\0';
+    }
+
+    YokiPetSoundOptions *sound = &app->config.sound;
+    section_gap(context, 10);
+    yokipet_pref_section(context, tr(app, "pages.preference.sound.reminders", "Reminder Sounds"));
+    yokipet_pref_toggle(context, "event-sound", tr(app, "pages.preference.sound.event",
+        "When an event is due"), "", &sound->event_enabled);
+    yokipet_pref_toggle(context, "countdown-sound", tr(app, "pages.preference.sound.countdown",
+        "When a countdown ends"), "", &sound->countdown_enabled);
+    if (yokipet_pref_slider(context, "reminder-volume", tr(app, "pages.preference.sound.volume",
+        "Reminder Volume"), "", 0.0f, &sound->reminder_volume_percent, 100.0f, 1.0f, 100.0f) &&
+        sound->reminder_volume_percent <= 0.0f)
+        yokipet_audio_stop(app->audio, YOKIPET_AUDIO_REMINDER);
+    if (yokipet_pref_button(context, "reminder-preview", tr(app, "pages.preference.sound.preview",
+        "Preview Reminder"), "", tr(app, "pages.preference.cat.sound.play", "Play"))) {
+        YokiPetError error = {0};
+        if (yokipet_app_play_reminder_sound(app, &error) != YOKIPET_OK)
+            yokipet_preferences_notice_show(app, error.message, true);
     }
 }
 

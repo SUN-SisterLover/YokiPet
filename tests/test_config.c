@@ -33,6 +33,8 @@ void test_config(void) {
     CHECK(!value.window.keep_in_screen);
     CHECK(value.adjustment_count == 0);
     CHECK(value.sound.enabled && value.sound.volume_percent == 100.0f);
+    CHECK(value.sound.event_enabled && value.sound.countdown_enabled);
+    CHECK(value.sound.reminder_volume_percent == 100.0f);
     CHECK(!value.sound.custom_path[0]);
 
     value.sound.volume_percent = 140.0f;
@@ -81,6 +83,8 @@ void test_config(void) {
     value.model.mirror = true;
     value.sound.enabled = false;
     value.sound.volume_percent = 42.0f;
+    value.sound.event_enabled = false;
+    value.sound.reminder_volume_percent = 73.0f;
     memcpy(value.sound.custom_path, "custom-audio/press.mp3",
         sizeof("custom-audio/press.mp3"));
     value.window.pass_through = true;
@@ -103,6 +107,8 @@ void test_config(void) {
     CHECK(yokipet_preferences_load(preferences, &loaded, &error) == YOKIPET_OK);
     CHECK(loaded.model.mirror);
     CHECK(!loaded.sound.enabled && loaded.sound.volume_percent == 42.0f);
+    CHECK(!loaded.sound.event_enabled && loaded.sound.countdown_enabled);
+    CHECK(loaded.sound.reminder_volume_percent == 73.0f);
     CHECK(strcmp(loaded.sound.custom_path, "custom-audio/press.mp3") == 0);
     CHECK(loaded.window.pass_through);
     CHECK(loaded.app.language == YOKIPET_LANG_ZH_CN);
@@ -131,6 +137,14 @@ void test_config(void) {
     CHECK(strcmp(loaded.current_model, "custom") == 0);
 
     const char *legacy = "yokipet-legacy-switches.json";
+    write_text(legacy, "{\"format\":\"yokipet/preferences\",\"version\":2,"
+        "\"sound\":{\"enabled\":false,\"volume\":34}}");
+    YokiPetConfig old_sound;
+    yokipet_config_defaults(&old_sound);
+    CHECK(yokipet_preferences_load(legacy, &old_sound, &error) == YOKIPET_OK);
+    CHECK(!old_sound.sound.enabled && old_sound.sound.volume_percent == 34.0f);
+    CHECK(old_sound.sound.event_enabled && old_sound.sound.countdown_enabled);
+    CHECK(old_sound.sound.reminder_volume_percent == 34.0f);
     write_text(legacy, "{\"format\":\"bongo-cat/preferences\",\"version\":2,"
         "\"modelAdjustments\":[{\"id\":\"standard\",\"x\":12}],"
         "\"model\":{\"maxFPS\":42,\"autoReleaseDelay\":0.5,"

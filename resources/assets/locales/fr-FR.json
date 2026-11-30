@@ -62,6 +62,14 @@
           "updated": "Son au clic mis à jour"
         }
       },
+      "sound": {
+        "title": "Sons",
+        "reminders": "Sons de rappel",
+        "event": "À l’heure d’un événement",
+        "countdown": "À la fin du compte à rebours",
+        "volume": "Volume des rappels",
+        "preview": "Écouter le rappel"
+      },
       "general": {
         "title": "Général",
         "labels": {

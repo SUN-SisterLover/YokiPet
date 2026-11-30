@@ -62,6 +62,14 @@
           "updated": "Press sound updated"
         }
       },
+      "sound": {
+        "title": "Sound Settings",
+        "reminders": "Reminder Sounds",
+        "event": "When an event is due",
+        "countdown": "When a countdown ends",
+        "volume": "Reminder Volume",
+        "preview": "Preview Reminder"
+      },
       "general": {
         "title": "General",
         "labels": {

@@ -33,7 +33,10 @@ typedef struct YokiPetModelOptions {
 
 typedef struct YokiPetSoundOptions {
     bool enabled;
+    bool event_enabled;
+    bool countdown_enabled;
     float volume_percent;
+    float reminder_volume_percent;
     char custom_path[YOKIPET_PATH_CAP];
 } YokiPetSoundOptions;
 

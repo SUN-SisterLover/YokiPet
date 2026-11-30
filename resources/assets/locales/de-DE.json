@@ -62,6 +62,14 @@
           "updated": "Klang aktualisiert"
         }
       },
+      "sound": {
+        "title": "Toneinstellungen",
+        "reminders": "Erinnerungstöne",
+        "event": "Bei einem fälligen Termin",
+        "countdown": "Am Ende eines Countdowns",
+        "volume": "Lautstärke der Erinnerungen",
+        "preview": "Erinnerungston anhören"
+      },
       "general": {
         "title": "Allgemein",
         "labels": {

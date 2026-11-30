@@ -23,8 +23,17 @@ YokiPetResult yokipet_app_play_press_sound(YokiPetApp *app, bool preview,
         app->config.sound.volume_percent <= 0.0f)) return YOKIPET_OK;
     char path[YOKIPET_PATH_CAP];
     if (!sound_path(app, path, sizeof(path))) return YOKIPET_ERROR_FORMAT;
-    return yokipet_audio_play(app->audio, path,
+    return yokipet_audio_play(app->audio, YOKIPET_AUDIO_PRESS, path,
         app->config.sound.volume_percent / 100.0f, error);
+}
+
+YokiPetResult yokipet_app_play_reminder_sound(YokiPetApp *app, YokiPetError *error) {
+    if (!app || !app->audio) return YOKIPET_ERROR_ARGUMENT;
+    if (app->config.sound.reminder_volume_percent <= 0.0f) return YOKIPET_OK;
+    char path[YOKIPET_PATH_CAP];
+    if (!yokipet_path_join(path, sizeof(path), app->asset_root, "chime.wav")) return YOKIPET_ERROR_FORMAT;
+    return yokipet_audio_play(app->audio, YOKIPET_AUDIO_REMINDER, path,
+        app->config.sound.reminder_volume_percent / 100.0f, error);
 }
 
 static bool audio_extension(const char *path, const char **extension) {
@@ -74,7 +83,7 @@ YokiPetResult yokipet_app_import_press_sound(YokiPetApp *app,
                 "Cannot copy custom audio: %s", SDL_GetError());
             return YOKIPET_ERROR_IO;
         }
-        yokipet_audio_stop(app->audio);
+        yokipet_audio_stop(app->audio, YOKIPET_AUDIO_PRESS);
         if (!yokipet_path_rename(temporary, target)) {
             yokipet_file_remove(temporary);
             yokipet_error_set(error, YOKIPET_ERROR_IO,

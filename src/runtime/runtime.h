@@ -75,6 +75,7 @@ void yokipet_config_store_update(YokiPetApp *app, uint64_t now);
 void yokipet_config_store_flush(YokiPetApp *app);
 YokiPetResult yokipet_app_play_press_sound(YokiPetApp *app, bool preview,
     YokiPetError *error);
+YokiPetResult yokipet_app_play_reminder_sound(YokiPetApp *app, YokiPetError *error);
 YokiPetResult yokipet_app_import_press_sound(YokiPetApp *app,
     const char *source, YokiPetError *error);
 

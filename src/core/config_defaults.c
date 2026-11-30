@@ -78,7 +78,10 @@ void yokipet_config_defaults(YokiPetConfig *config) {
     memset(config, 0, sizeof(*config));
     config->model.auto_release_seconds = YOKIPET_DEFAULT_AUTO_RELEASE_SECONDS;
     config->sound.enabled = true;
+    config->sound.event_enabled = true;
+    config->sound.countdown_enabled = true;
     config->sound.volume_percent = 100.0f;
+    config->sound.reminder_volume_percent = 100.0f;
     config->window.visible = true;
     config->window.always_on_top = true;
     config->window.keep_in_screen = false;
@@ -98,6 +101,8 @@ void yokipet_config_validate(YokiPetConfig *config) {
         config->model.auto_release_seconds, 0.05f, 30.0f);
     if (!isfinite(config->sound.volume_percent)) config->sound.volume_percent = 100.0f;
     config->sound.volume_percent = clampf(config->sound.volume_percent, 0.0f, 100.0f);
+    if (!isfinite(config->sound.reminder_volume_percent)) config->sound.reminder_volume_percent = 100.0f;
+    config->sound.reminder_volume_percent = clampf(config->sound.reminder_volume_percent, 0.0f, 100.0f);
     config->sound.custom_path[YOKIPET_PATH_CAP - 1] = '\0';
     config->window.scale_percent = clampf(config->window.scale_percent, 10.0f, 500.0f);
     config->window.opacity_percent = clampf(config->window.opacity_percent, 10.0f, 100.0f);

@@ -62,6 +62,14 @@
           "updated": "点按音效已更新"
         }
       },
+      "sound": {
+        "title": "音效设置",
+        "reminders": "提醒音",
+        "event": "事件到点时响铃",
+        "countdown": "倒计时结束时响铃",
+        "volume": "提醒音量",
+        "preview": "提醒音试听"
+      },
       "general": {
         "title": "通用设置",
         "labels": {

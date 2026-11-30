@@ -43,6 +43,10 @@ static void read_sound(yyjson_val *obj, YokiPetSoundOptions *value) {
     if (!yyjson_is_obj(obj)) return;
     value->enabled = get_bool(obj, "enabled", value->enabled);
     value->volume_percent = get_float(obj, "volume", value->volume_percent);
+    value->event_enabled = get_bool(obj, "eventEnabled", value->event_enabled);
+    value->countdown_enabled = get_bool(obj, "countdownEnabled", value->countdown_enabled);
+    /* Older versions used the press volume for both kinds of reminder. */
+    value->reminder_volume_percent = get_float(obj, "reminderVolume", value->volume_percent);
     copy_string(value->custom_path, sizeof(value->custom_path),
         get_string(obj, "customPath"));
 }
@@ -118,6 +122,9 @@ static void write_sound(yyjson_mut_doc *doc, yyjson_mut_val *obj,
     const YokiPetSoundOptions *value) {
     yyjson_mut_obj_add_bool(doc, obj, "enabled", value->enabled);
     yyjson_mut_obj_add_real(doc, obj, "volume", value->volume_percent);
+    yyjson_mut_obj_add_bool(doc, obj, "eventEnabled", value->event_enabled);
+    yyjson_mut_obj_add_bool(doc, obj, "countdownEnabled", value->countdown_enabled);
+    yyjson_mut_obj_add_real(doc, obj, "reminderVolume", value->reminder_volume_percent);
     if (value->custom_path[0]) yyjson_mut_obj_add_strcpy(doc, obj,
         "customPath", value->custom_path);
 }

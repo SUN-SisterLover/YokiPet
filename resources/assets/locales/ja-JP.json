@@ -62,6 +62,14 @@
           "updated": "クリック音效を更新しました"
         }
       },
+      "sound": {
+        "title": "サウンド設定",
+        "reminders": "通知音",
+        "event": "イベントの時刻に鳴らす",
+        "countdown": "カウントダウン終了時に鳴らす",
+        "volume": "通知音量",
+        "preview": "通知音の試聴"
+      },
       "general": {
         "title": "一般",
         "labels": {

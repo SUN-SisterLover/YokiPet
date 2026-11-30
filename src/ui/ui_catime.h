@@ -20,6 +20,7 @@ typedef struct YokiPetUIPalette {
     struct nk_color text;
     struct nk_color muted;
     struct nk_color accent;
+    struct nk_color accent_text;
     struct nk_color accent_hover;
     struct nk_color accent_pressed;
     struct nk_color pink;

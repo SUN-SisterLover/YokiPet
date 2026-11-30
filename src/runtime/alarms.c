@@ -1,8 +1,7 @@
 #include "alarms.h"
 #include "../ui/preferences_state.h"
 #include "../ui/preferences_notice.h"
-#include "yokipet/audio.h"
-#include "yokipet/path.h"
+#include "runtime.h"
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -18,13 +17,6 @@ bool yokipet_alarms_commit(YokiPetApp *app, const YokiPetAlarms *changed) {
     app->alarm_check_ms = 0;
     yokipet_preferences_invalidate(app->studio);
     return true;
-}
-
-static void chime(YokiPetApp *app) {
-    char path[YOKIPET_PATH_CAP];
-    YokiPetError error = {0};
-    if (app->audio && yokipet_path_join(path, sizeof(path), app->asset_root, "chime.wav"))
-        yokipet_audio_play(app->audio, path, app->config.sound.volume_percent / 100.0f, &error);
 }
 
 static bool order_reminder(YokiPetApp *app, YokiPetReminder *notice) {
@@ -55,16 +47,23 @@ void yokipet_alarms_tick(YokiPetApp *app) {
     app->alarm_check_ms = now + 250;
     yokipet_reminder_follow(app);
     int64_t wall = (int64_t)time(NULL);
-    bool ring = yokipet_timer_tick(&app->timer, now);
-    if (ring) app->dirty = true;
+    bool countdown_finished = yokipet_timer_tick(&app->timer, now);
+    if (countdown_finished) app->dirty = true;
+    bool event_due = yokipet_alarms_mark_due(&app->alarms, wall);
     YokiPetReminder notice = {0};
-    for (int i = 0; i < app->alarms.count && app->alarms.items[i].due <= wall; ++i) {
-        if (!app->alarms.items[i].announced) {
-            app->alarms.items[i].announced = true;
-            ring = true;
-        }
+    if (event_due) {
+        YokiPetError error = {0};
+        if (yokipet_alarms_store(app->alarms_path, &app->alarms, &error) != YOKIPET_OK)
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Cannot save event reminder state: %s", error.message);
     }
-    if (ring) chime(app);
+    if ((event_due && app->config.sound.event_enabled) ||
+        (countdown_finished && app->config.sound.countdown_enabled)) {
+        YokiPetError error = {0};
+        if (yokipet_app_play_reminder_sound(app, &error) != YOKIPET_OK)
+            SDL_LogWarn(SDL_LOG_CATEGORY_AUDIO, "Reminder sound failed: %s", error.message);
+        else if (app->smoke && app->config.sound.reminder_volume_percent > 0.0f)
+            SDL_Log("Reminder sound started (event=%d, countdown=%d)", event_due, countdown_finished);
+    }
     if (app->studio && app->studio->window && app->studio->page == 1 &&
         app->studio->timeline_minute != wall / 60) {
         app->studio->timeline_minute = wall / 60;

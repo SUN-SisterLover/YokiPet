@@ -23,6 +23,7 @@ static bool high_contrast(YokiPetUIPalette *value) {
     value->border = value->border_subtle = value->text = value->muted =
         NK_SYS(text);
     value->accent = value->accent_hover = value->accent_pressed = NK_SYS(accent);
+    value->accent_text = NK_SYS(GetSysColor(COLOR_HIGHLIGHTTEXT));
     value->pink = value->pink_hover = NK_SYS(accent);
     value->hover = value->selection = NK_SYS(accent);
     value->hover_pink = NK_SYS(accent);
@@ -48,6 +49,7 @@ YokiPetUIPalette yokipet_ui_palette(bool dark) {
     value.text = rgb(dark ? 0xF4F7FB : 0x182230);
     value.muted = rgb(dark ? 0xA9B2C0 : 0x6D7888);
     value.accent = rgb(0x54AEFF);
+    value.accent_text = rgb(0xFFFFFF);
     value.accent_hover = rgb(0x3C9AE8);
     value.accent_pressed = rgb(0x2587CF);
     value.pink = rgb(0xF77DAA);

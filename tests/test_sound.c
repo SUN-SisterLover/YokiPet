@@ -21,6 +21,7 @@ int main(void) {
     CHECK(app.audio != NULL);
 
     YokiPetError error = {0};
+    CHECK(yokipet_audio_validate(YOKIPET_NATIVE_SOURCE_DIR "/resources/assets/chime.wav", &error));
     CHECK(yokipet_audio_validate(source, &error));
     CHECK(yokipet_app_import_press_sound(&app, source, &error) == YOKIPET_OK);
     CHECK(strstr(app.config.sound.custom_path, "press.wav") != NULL);

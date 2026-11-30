@@ -2,6 +2,7 @@
 #define YOKIPET_UI_ICONS_H
 
 typedef enum YokiPetUIIcon {
+    YOKIPET_UI_ICON_SOUND = -1, /* Vector icon, outside the sprite atlas. */
     YOKIPET_UI_ICON_CAT,
     YOKIPET_UI_ICON_SETTINGS,
     YOKIPET_UI_ICON_WAND,

@@ -52,6 +52,16 @@ void yokipet_preferences_assets_load(YokiPetPreferences *value) {
 void yokipet_preferences_icon_draw(const YokiPetPreferences *value,
     struct nk_command_buffer *canvas, int icon, struct nk_rect bounds,
     struct nk_color color) {
+    if (icon == YOKIPET_UI_ICON_SOUND) {
+        const float s = SDL_min(bounds.w, bounds.h) / 24.0f;
+        const float x = bounds.x, y = bounds.y;
+        nk_fill_circle(canvas, nk_rect(x + 2*s, y + 14*s, 7*s, 6*s), color);
+        nk_fill_circle(canvas, nk_rect(x + 13*s, y + 12*s, 7*s, 6*s), color);
+        nk_stroke_line(canvas, x + 8*s, y + 17*s, x + 8*s, y + 6*s, 2*s, color);
+        nk_stroke_line(canvas, x + 19*s, y + 15*s, x + 19*s, y + 4*s, 2*s, color);
+        nk_stroke_line(canvas, x + 7*s, y + 6*s, x + 20*s, y + 4*s, 3*s, color);
+        return;
+    }
     if (!value || !value->icon_texture || icon < 0 ||
         icon >= YOKIPET_UI_ICON_COUNT) return;
     bool large = bounds.w > 24.0f || bounds.h > 24.0f;

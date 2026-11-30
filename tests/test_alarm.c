@@ -17,11 +17,16 @@ void test_alarm(void) {
     CHECK(yokipet_alarm_add(&list,due+60,"检查线稿"));
     CHECK(yokipet_alarm_add(&list,due,"休息一下"));
     CHECK(yokipet_alarm_add(&list,due,"同时到点"));
+    CHECK(!yokipet_alarms_mark_due(&list, due - 1));
+    CHECK(yokipet_alarms_mark_due(&list, due));
+    CHECK(!yokipet_alarms_mark_due(&list, due));
     YokiPetError error = {0};
     const char *path = "test-alarm-roundtrip.json";
     CHECK(yokipet_alarms_store(path,&list,&error)==YOKIPET_OK);
     CHECK(yokipet_alarms_load(path,&loaded,&error)==YOKIPET_OK);
     CHECK(loaded.count==3 && loaded.dismissed_day==list.dismissed_day);
+    CHECK(!yokipet_alarms_mark_due(&loaded, due));
+    CHECK(yokipet_alarms_mark_due(&loaded, due + 60));
     CHECK(loaded.items[0].due==due && strcmp(loaded.items[0].text,"休息一下")==0);
     yokipet_alarm_remove(&loaded,0);
     CHECK(loaded.count==2 && strcmp(loaded.items[0].text,"同时到点")==0);
