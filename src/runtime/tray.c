@@ -18,7 +18,6 @@ struct YokiPetTray {
     SDL_TrayEntry *always_on_top;
     SDL_TrayEntry *preferences;
     SDL_TrayEntry *exit;
-    YokiPetImage icon;
     YokiPetModalFrame modal_frame;
     bool state_valid;
     bool last_visible, last_pass_through, last_always_on_top;
@@ -87,18 +86,22 @@ YokiPetTray *yokipet_tray_create(YokiPetApp *app, YokiPetError *error) {
     tray->app = app;
     yokipet_modal_frame_init(&tray->modal_frame, app);
     char path[YOKIPET_PATH_CAP];
+    YokiPetImage icon = {0};
     yokipet_path_join(path, sizeof(path), app->asset_root,
-#ifdef __APPLE__
+#if defined(_WIN32)
+        "windows-tray.png");
+#elif defined(__APPLE__)
         "tray-mac.png");
 #else
         "tray.png");
 #endif
-    if (yokipet_image_load(path, &tray->icon, error) != YOKIPET_OK) {
+    if (yokipet_image_load(path, &icon, error) != YOKIPET_OK) {
+        yokipet_image_free(&icon);
         yokipet_tray_destroy(tray);
         return NULL;
     }
-    tray->handle = SDL_CreateTray(tray->icon.surface, YOKIPET_NAME);
-    yokipet_image_free(&tray->icon);
+    tray->handle = SDL_CreateTray(icon.surface, YOKIPET_NAME);
+    yokipet_image_free(&icon);
     if (!tray->handle) {
         yokipet_error_set(error, YOKIPET_ERROR_PLATFORM, "Tray creation failed: %s", SDL_GetError());
         yokipet_tray_destroy(tray);
@@ -192,6 +195,5 @@ void yokipet_tray_destroy(YokiPetTray *tray) {
     if (!tray) return;
     yokipet_platform_set_tray_callbacks(tray->handle, NULL, NULL, NULL);
     if (tray->handle) SDL_DestroyTray(tray->handle);
-    yokipet_image_free(&tray->icon);
     free(tray);
 }

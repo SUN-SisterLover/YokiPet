@@ -8,6 +8,7 @@
 #define YOKIPET_UI_HEADER_HEIGHT 56.0f
 #define YOKIPET_UI_SIDEBAR_WIDTH 148.0f
 #define YOKIPET_UI_SIDEBAR_NARROW 84.0f
+#define YOKIPET_UI_LOGO_CORNER_RATIO (15.0f / 66.0f)
 
 typedef struct YokiPetUIPalette {
     struct nk_color background;

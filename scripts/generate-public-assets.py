@@ -5,6 +5,7 @@ import struct
 import wave
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
+from windows_tray_icon import write_tray_portrait
 
 ROOT = Path(__file__).resolve().parents[1] / "resources"
 ASSETS = ROOT / "assets"
@@ -38,6 +39,7 @@ for size in (128, 512):
     pet.resize((size, size), Image.Resampling.LANCZOS).save(ICONS / f"{size}x{size}.png")
 with Image.open(ASSETS / "windows-icon.png") as windows_icon:
     windows_icon.save(ICONS / "icon.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
+write_tray_portrait(ASSETS)
 pet.save(ICONS / "icon.icns")
 
 def symbols():

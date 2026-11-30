@@ -57,6 +57,7 @@ static bool verify_contents(const char *name) {
     return strcmp(name, "assets/locales/en-US.json") == 0 ||
         strcmp(name, "assets/logo.png") == 0 ||
         strcmp(name, "assets/windows-icon.png") == 0 ||
+        strcmp(name, "assets/windows-tray.png") == 0 ||
         strcmp(name, "assets/tray.png") == 0 ||
         (strncmp(name, model, strlen(model)) == 0 && !strstr(name, "/resources/"));
 }

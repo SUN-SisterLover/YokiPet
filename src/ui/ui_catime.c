@@ -123,22 +123,19 @@ bool yokipet_ui_header(struct nk_context *context, const char *title,
     struct nk_rect frame = nk_rect(bounds.x + (bounds.w - size) * .5f,
         bounds.y + (bounds.w < 100 ? 10.0f : 13.0f) -
         (size - (bounds.w < 100 ? 54.0f : 72.0f)) * .5f, size, size);
-    float rounding = bounds.w < 100 ? 14.0f : 18.0f;
+    struct nk_rect inner = nk_rect(frame.x + 3, frame.y + 3,
+        frame.w - 6, frame.h - 6);
+    float inner_radius = inner.w * YOKIPET_UI_LOGO_CORNER_RATIO;
+    float rounding = inner_radius + 3;
     if (p.effects) yokipet_ui_paint_shadow(context, frame, rounding,
         0, 5, 16, 0, nk_rgba(p.pink.r, p.pink.g, p.pink.b, 89));
     if (p.effects) yokipet_ui_paint_gradient(context, frame, rounding,
         p.accent, hover ? p.pink_hover : p.pink);
     else nk_fill_rect(canvas, frame, rounding, p.accent);
-    struct nk_rect inner = nk_rect(frame.x + 3, frame.y + 3,
-        frame.w - 6, frame.h - 6);
-    nk_fill_rect(canvas, inner, bounds.w < 100 ? 11.0f : 15.0f, p.surface);
+    nk_fill_rect(canvas, inner, inner_radius, p.surface);
     if (logo_texture) {
         struct nk_image image = nk_image_id((int)logo_texture);
-        float image_size = (bounds.w < 100 ? 42.0f : 56.0f) *
-            (1.0f + .08f * hover_amount);
-        struct nk_rect image_bounds = nk_rect(frame.x + (size - image_size) * .5f,
-            frame.y + (size - image_size) * .5f, image_size, image_size);
-        nk_draw_image(canvas, image_bounds, &image, nk_rgb(255, 255, 255));
+        nk_draw_image(canvas, inner, &image, nk_rgb(255, 255, 255));
     }
     if (bounds.w >= 100) {
         if (!font) font = yokipet_ui_caption_font(context);

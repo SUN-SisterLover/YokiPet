@@ -8,7 +8,7 @@ static bool required_assets(const char *root) {
     if (!root || !root[0]) return false;
     const char *files[] = {"locales/en-US.json", "models/standard/pet.png",
 #ifdef _WIN32
-        "windows-icon.png",
+        "windows-icon.png", "windows-tray.png",
 #endif
         "radial-petal.png", "ui-symbols.png"};
     for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); ++i) {

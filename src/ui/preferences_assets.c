@@ -1,6 +1,7 @@
 #include "preferences_state.h"
 #include "../runtime/runtime.h"
 #include "ui_icons.h"
+#include "ui_catime.h"
 #include "yokipet/image.h"
 #include "yokipet/path.h"
 
@@ -9,14 +10,15 @@
 #include <math.h>
 
 static unsigned int load(YokiPetPreferences *value, const char *name,
-    int size, int *width, int *height) {
+    int size, float radius, int *width, int *height) {
     char path[YOKIPET_PATH_CAP];
     if (!yokipet_path_join(path, sizeof(path), value->app->asset_root,
         name)) return 0;
     YokiPetError error = {0};
     yokipet_gl_clear_errors();
-    unsigned int texture = yokipet_image_texture_thumbnail(path, size,
-        size, width, height, &error);
+    unsigned int texture = radius > 0.0f
+        ? yokipet_image_texture_resampled(path, size, size, radius, width, height, &error)
+        : yokipet_image_texture_thumbnail(path, size, size, width, height, &error);
     GLenum upload_error = glGetError();
     if (texture && upload_error != GL_NO_ERROR) {
         glDeleteTextures(1, &texture);
@@ -38,12 +40,12 @@ static int raster_size(const YokiPetPreferences *value, int logical) {
 
 void yokipet_preferences_assets_load(YokiPetPreferences *value) {
     yokipet_window_set_icon(value->app, value->window);
-    /* The 56-unit sidebar artwork grows to 61 units on hover. */
-    value->logo_texture = load(value, "logo.png", raster_size(value, 61),
+    int size = raster_size(value, 72);
+    value->logo_texture = load(value, "logo.png", size, size * YOKIPET_UI_LOGO_CORNER_RATIO,
         &value->logo_width, &value->logo_height);
     int width = 0, height = 0;
-    value->icon_texture = load(value, "ui-symbols.png", 0, &width, &height);
-    value->icon_texture_hidpi = load(value, "ui-symbols@4x.png", 0,
+    value->icon_texture = load(value, "ui-symbols.png", 0, 0, &width, &height);
+    value->icon_texture_hidpi = load(value, "ui-symbols@4x.png", 0, 0,
         &width, &height);
 }
 
