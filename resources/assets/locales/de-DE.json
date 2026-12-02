@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "Referenz-Tastenkürzel",
+    "flipX": "Horizontal spiegeln",
+    "flipY": "Vertikal spiegeln",
+    "zoomIn": "Vergrößern (5 %)",
+    "zoomOut": "Verkleinern (5 %)",
+    "rotate": "Im Uhrzeigersinn drehen"
+  },
   "update": {"title":"Softwareupdate","check":"Nach Updates suchen","wait":"GitHub Releases wird geprüft…","failed":"Updateprogramm konnte nicht gestartet werden."},
   "reference": {
     "cancel": "Abbrechen",

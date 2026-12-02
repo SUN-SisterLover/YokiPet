@@ -60,49 +60,6 @@ static bool modifier_key(SDL_Keycode key) {
         key == SDLK_LGUI || key == SDLK_RGUI;
 }
 
-static const char *primary_name(SDL_Keycode key, char output[24]) {
-    if (key >= SDLK_A && key <= SDLK_Z) {
-        output[0] = (char)('A' + key - SDLK_A); output[1] = '\0'; return output;
-    }
-    if (key >= SDLK_0 && key <= SDLK_9) {
-        output[0] = (char)('0' + key - SDLK_0); output[1] = '\0'; return output;
-    }
-    if (key >= SDLK_F1 && key <= SDLK_F24) {
-        snprintf(output, 24, "F%d", (int)(key - SDLK_F1 + 1)); return output;
-    }
-    switch (key) {
-    case SDLK_RETURN: case SDLK_KP_ENTER: return "Enter";
-    case SDLK_TAB: return "Tab"; case SDLK_SPACE: return "Space";
-    case SDLK_PAUSE: return "Pause"; case SDLK_PRINTSCREEN: return "PrintScreen";
-    case SDLK_INSERT: return "Insert"; case SDLK_HOME: return "Home";
-    case SDLK_END: return "End"; case SDLK_PAGEUP: return "PageUp";
-    case SDLK_PAGEDOWN: return "PageDown"; case SDLK_UP: return "ArrowUp";
-    case SDLK_DOWN: return "ArrowDown"; case SDLK_LEFT: return "ArrowLeft";
-    case SDLK_RIGHT: return "ArrowRight"; case SDLK_CAPSLOCK: return "CapsLock";
-    case SDLK_NUMLOCKCLEAR: return "NumLock"; case SDLK_SCROLLLOCK: return "ScrollLock";
-    case SDLK_GRAVE: return "BackQuote"; case SDLK_MINUS: return "-";
-    case SDLK_EQUALS: return "="; case SDLK_LEFTBRACKET: return "BracketLeft";
-    case SDLK_RIGHTBRACKET: return "BracketRight"; case SDLK_BACKSLASH: return "Backslash";
-    case SDLK_SEMICOLON: return "Semicolon"; case SDLK_APOSTROPHE: return "Quote";
-    case SDLK_COMMA: return "Comma"; case SDLK_PERIOD: return "Period";
-    case SDLK_SLASH: return "Slash";
-    case SDLK_KP_0: return "Kp0"; case SDLK_KP_1: return "Kp1";
-    case SDLK_KP_2: return "Kp2"; case SDLK_KP_3: return "Kp3";
-    case SDLK_KP_4: return "Kp4"; case SDLK_KP_5: return "Kp5";
-    case SDLK_KP_6: return "Kp6"; case SDLK_KP_7: return "Kp7";
-    case SDLK_KP_8: return "Kp8"; case SDLK_KP_9: return "Kp9";
-    case SDLK_KP_MULTIPLY: return "KpMultiply"; case SDLK_KP_PLUS: return "KpPlus";
-    case SDLK_KP_MINUS: return "KpMinus"; case SDLK_KP_DECIMAL: return "KpDecimal";
-    case SDLK_KP_DIVIDE: return "KpDivide"; default: return NULL;
-    }
-}
-
-static void append(char *output, size_t capacity, const char *token) {
-    size_t length = strlen(output);
-    if (length >= capacity) return;
-    snprintf(output + length, capacity - length, "%s%s", length ? "+" : "", token);
-}
-
 static bool capture_key(YokiPetPreferences *value,
     const SDL_KeyboardEvent *event) {
     if (event->repeat) return true;
@@ -111,7 +68,8 @@ static bool capture_key(YokiPetPreferences *value,
             finish(value);
         return true;
     }
-    if (event->key == SDLK_ESCAPE) {
+    bool reference = strncmp(value->shortcut_id, "ref-", 4) == 0;
+    if (!reference && event->key == SDLK_ESCAPE) {
         yokipet_preferences_shortcut_cancel(value); return true;
     }
     if (event->key == SDLK_BACKSPACE || event->key == SDLK_DELETE) {
@@ -119,14 +77,8 @@ static bool capture_key(YokiPetPreferences *value,
         value->render_dirty = true; return true;
     }
     if (modifier_key(event->key)) return true;
-    char primary[24]; const char *key = primary_name(event->key, primary);
-    if (!key) return true;
-    char shortcut[YOKIPET_SHORTCUT_CAP] = {0};
-    if (event->mod & SDL_KMOD_CTRL) append(shortcut, sizeof(shortcut), "Control");
-    if (event->mod & SDL_KMOD_SHIFT) append(shortcut, sizeof(shortcut), "Shift");
-    if (event->mod & SDL_KMOD_ALT) append(shortcut, sizeof(shortcut), "Alt");
-    if (event->mod & SDL_KMOD_GUI) append(shortcut, sizeof(shortcut), "Meta");
-    append(shortcut, sizeof(shortcut), key);
+    char shortcut[YOKIPET_SHORTCUT_CAP];
+    if (!yokipet_ui_shortcut_name(event, reference, shortcut)) return true;
     if (yokipet_config_shortcut_conflicts(&value->app->config, shortcut,
         value->shortcut_target)) {
         snprintf(value->shortcut_target, (size_t)value->shortcut_capacity, "%s",
@@ -196,4 +148,18 @@ void yokipet_preferences_page_shortcuts(YokiPetPreferences *value,
     shortcut_row(value, context, "shortcut-top", "native.shortcut.alwaysOnTop",
         "Always on Top",
         keys->always_on_top, sizeof(keys->always_on_top));
+    yokipet_pref_section(context, tr(value, "referenceKeys.title", "Reference shortcuts"));
+    static const char *const labels[YOKIPET_REF_ACTION_COUNT] = {
+        [YOKIPET_REF_ZOOM_OUT] = "Zoom out (5%)",
+        [YOKIPET_REF_ZOOM_IN] = "Zoom in (5%)",
+        [YOKIPET_REF_ROTATE] = "Rotate clockwise",
+        [YOKIPET_REF_FLIP_X] = "Flip horizontally",
+        [YOKIPET_REF_FLIP_Y] = "Flip vertically",
+    };
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
+        char id[48], label_key[64];
+        snprintf(id, sizeof(id), "ref-%s", yokipet_reference_action_ids[i]);
+        snprintf(label_key, sizeof(label_key), "referenceKeys.%s", yokipet_reference_action_ids[i]);
+        shortcut_row(value, context, id, label_key, labels[i], keys->reference[i], sizeof(keys->reference[i]));
+    }
 }

@@ -106,14 +106,47 @@ def symbols():
     sheet.save(ASSETS / "ui-symbols@4x.png")
     sheet.resize((24*len(glyphs),24), Image.Resampling.LANCZOS).save(ASSETS / "ui-symbols.png")
 
-def wheel():
+def wheel_petal():
+    # Work in wheel coordinates: the petal is centered one unit above the hub.
+    # Map back through draw_ring's quad dimensions and its 12 px texture padding.
+    width, height = 214, 194
+    half_angle = math.pi / 10
+    depth = 0.68
+    inner, outer = 1 - depth / 2, 1 + depth / 2
+    sx = (width - 24) / (2 * outer * math.sin(half_angle) * 0.93)
+    sy = (height - 24) / depth
+    corner, half_gap = 0.072, 0.012
+    up = -math.pi / 2
+
+    def point(center, radius, angle):
+        return (center[0] + radius * math.cos(angle),
+                center[1] + radius * math.sin(angle))
+
+    def arc(center, radius, start, end):
+        steps = max(1, math.ceil(abs(end - start) / math.radians(2)))
+        return [point(center, radius, start + (end - start) * i / steps)
+                for i in range(steps + 1)]
+
+    # Fillets meet the two concentric arcs and the straight gutter tangentially.
+    outer_angle = up + half_angle - math.asin((corner + half_gap) / (outer - corner))
+    inner_angle = up + half_angle - math.asin((corner + half_gap) / (inner + corner))
+    hub = (0, 0)
+    right = (arc(hub, outer, up, outer_angle)
+             + arc(point(hub, outer - corner, outer_angle), corner, outer_angle, half_angle)
+             + arc(point(hub, inner + corner, inner_angle), corner, half_angle, inner_angle + math.pi)
+             + arc(hub, inner, inner_angle, up))
+    outline = right + [(-x, y) for x, y in reversed(right)]
     scale = 4
-    shape = canvas((214*scale,194*scale))
-    draw = ImageDraw.Draw(shape)
-    pts = [(14,35),(43,22),(76,14),(106,12),(140,14),(171,22),(200,35),
-           (151,176),(145,182),(116,177),(96,177),(69,182),(63,177),(14,35)]
-    draw.polygon([(x*scale,y*scale) for x,y in pts], fill="#fffafa")
-    petal = shape.resize((214,194), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (width * scale, height * scale))
+    points = [(round((width / 2 + x * sx) * scale - 0.5),
+               round((height / 2 + (1 + y) * sy) * scale - 0.5)) for x, y in outline]
+    ImageDraw.Draw(mask).polygon(points, fill=255)
+    petal = Image.new("RGBA", (width, height), "#fffafa")
+    petal.putalpha(mask.resize(petal.size, Image.Resampling.LANCZOS))
+    return petal
+
+def wheel():
+    petal = wheel_petal()
     petal.save(ASSETS / "radial-petal.png")
     shadow = Image.new("RGBA", petal.size, (84,64,78))
     shadow.putalpha(petal.getchannel("A").filter(ImageFilter.GaussianBlur(4)).point(lambda a: a//3))

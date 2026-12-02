@@ -84,6 +84,7 @@ bool yokipet_ui_init(YokiPetUIBackend *ui, SDL_Window *window,
     const nk_rune *glyph_ranges, float layout_scale, float raster_scale,
     YokiPetError *error);
 void yokipet_ui_destroy(YokiPetUIBackend *ui);
+bool yokipet_ui_shortcut_name(const SDL_KeyboardEvent *event, bool reference, char *shortcut);
 void yokipet_ui_input_begin(YokiPetUIBackend *ui);
 void yokipet_ui_input_end(YokiPetUIBackend *ui);
 bool yokipet_ui_event(YokiPetUIBackend *ui, const SDL_Event *event);

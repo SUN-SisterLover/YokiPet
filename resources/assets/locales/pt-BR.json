@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "Atalhos de referência",
+    "flipX": "Inverter horizontalmente",
+    "flipY": "Inverter verticalmente",
+    "zoomIn": "Ampliar (5%)",
+    "zoomOut": "Reduzir (5%)",
+    "rotate": "Girar no sentido horário"
+  },
   "update": {"title":"Atualização","check":"Verificar atualização","wait":"Verificando o GitHub Releases…","failed":"Não foi possível iniciar a atualização."},
   "reference": {
     "cancel": "Cancelar",

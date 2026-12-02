@@ -5,6 +5,14 @@
 #include <stdio.h>
 #include <string.h>
 
+const char *const yokipet_reference_action_ids[YOKIPET_REF_ACTION_COUNT] = {
+    [YOKIPET_REF_ZOOM_OUT] = "zoomOut",
+    [YOKIPET_REF_ZOOM_IN] = "zoomIn",
+    [YOKIPET_REF_ROTATE] = "rotate",
+    [YOKIPET_REF_FLIP_X] = "flipX",
+    [YOKIPET_REF_FLIP_Y] = "flipY",
+};
+
 static float clampf(float value, float low, float high) {
     return value < low ? low : value > high ? high : value;
 }
@@ -26,6 +34,10 @@ bool yokipet_config_shortcut_conflicts(const YokiPetConfig *config,
         config->shortcuts.pass_through, config->shortcuts.always_on_top};
     for (size_t i = 0; i < sizeof(global) / sizeof(global[0]); ++i)
         if (global[i] != exclude && shortcut_equal(global[i], shortcut)) return true;
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
+        const char *binding = config->shortcuts.reference[i];
+        if (binding != exclude && shortcut_equal(binding, shortcut)) return true;
+    }
     return false;
 }
 
@@ -37,6 +49,14 @@ static void validate_shortcuts(YokiPetConfig *config) {
         global[i][YOKIPET_SHORTCUT_CAP - 1] = '\0';
         for (size_t j = 0; j < i; ++j)
             if (shortcut_equal(global[i], global[j])) global[i][0] = '\0';
+    }
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
+        char *key = config->shortcuts.reference[i];
+        key[YOKIPET_SHORTCUT_CAP - 1] = 0;
+        for (size_t j = 0; j < sizeof(global) / sizeof(global[0]); ++j)
+            if (shortcut_equal(key, global[j])) key[0] = 0;
+        for (int j = 0; j < i; ++j)
+            if (shortcut_equal(key, config->shortcuts.reference[j])) key[0] = 0;
     }
 }
 
@@ -76,6 +96,9 @@ void yokipet_config_remove_adjustment(YokiPetConfig *config, const char *id) {
 void yokipet_config_defaults(YokiPetConfig *config) {
     if (!config) return;
     memset(config, 0, sizeof(*config));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_ZOOM_OUT], "Control+-", sizeof("Control+-"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_ZOOM_IN], "Control+=", sizeof("Control+="));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_ROTATE], "R", sizeof("R"));
     config->model.auto_release_seconds = YOKIPET_DEFAULT_AUTO_RELEASE_SECONDS;
     config->sound.enabled = true;
     config->sound.event_enabled = true;

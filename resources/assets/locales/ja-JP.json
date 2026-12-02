@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "参考画像のショートカット",
+    "flipX": "左右反転",
+    "flipY": "上下反転",
+    "zoomIn": "拡大（5%）",
+    "zoomOut": "縮小（5%）",
+    "rotate": "時計回りに回転"
+  },
   "update": {"title":"ソフトウェア更新","check":"更新を確認","wait":"GitHub のリリースを確認中…","failed":"更新を開始できませんでした。"},
   "reference": {
     "cancel": "キャンセル",

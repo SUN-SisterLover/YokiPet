@@ -68,6 +68,11 @@ static void read_app(yyjson_val *obj, YokiPetAppOptions *value) {
 }
 static void read_shortcuts(yyjson_val *obj, YokiPetShortcutOptions *value) {
     if (!yyjson_is_obj(obj)) return;
+    yyjson_val *reference = yyjson_obj_get(obj, "reference");
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
+        const char *binding = get_string(reference, yokipet_reference_action_ids[i]);
+        if (binding) copy_string(value->reference[i], sizeof(value->reference[i]), binding);
+    }
     copy_string(value->visible_cat, sizeof(value->visible_cat), get_string(obj, "visibleCat"));
     copy_string(value->visible_preferences, sizeof(value->visible_preferences),
         get_string(obj, "visiblePreference"));
@@ -145,6 +150,9 @@ static void write_app(yyjson_mut_doc *doc, yyjson_mut_val *obj,
 }
 static void write_shortcuts(yyjson_mut_doc *doc, yyjson_mut_val *obj,
     const YokiPetShortcutOptions *value) {
+    yyjson_mut_val *reference = yyjson_mut_obj_add_obj(doc, obj, "reference");
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i)
+        yyjson_mut_obj_add_strcpy(doc, reference, yokipet_reference_action_ids[i], value->reference[i]);
     yyjson_mut_obj_add_strcpy(doc, obj, "visibleCat", value->visible_cat);
     yyjson_mut_obj_add_strcpy(doc, obj, "visiblePreference", value->visible_preferences);
     yyjson_mut_obj_add_strcpy(doc, obj, "mirrorMode", value->mirror);

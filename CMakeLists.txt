@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(YokiPet VERSION 0.1.5 DESCRIPTION "YokiPet PNG desktop pet" LANGUAGES C)
+project(YokiPet VERSION 0.1.6 DESCRIPTION "YokiPet PNG desktop pet" LANGUAGES C)
 add_compile_definitions(YOKIPET_VERSION="${PROJECT_VERSION}")
 include(FetchContent)
 include(CTest)

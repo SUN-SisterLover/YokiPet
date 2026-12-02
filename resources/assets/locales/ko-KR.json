@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "참고 이미지 단축키",
+    "flipX": "좌우 반전",
+    "flipY": "상하 반전",
+    "zoomIn": "5% 확대",
+    "zoomOut": "5% 축소",
+    "rotate": "시계 방향 회전"
+  },
   "update": {"title":"소프트웨어 업데이트","check":"업데이트 확인","wait":"GitHub 릴리스 확인 중…","failed":"업데이트를 시작할 수 없습니다."},
   "reference": {
     "cancel": "취소",

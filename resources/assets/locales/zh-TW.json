@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "參考快捷鍵",
+    "flipX": "左右鏡像",
+    "flipY": "上下鏡像",
+    "zoomIn": "放大參考圖（5%）",
+    "zoomOut": "縮小參考圖（5%）",
+    "rotate": "順時針旋轉"
+  },
   "update": {"title":"軟體更新","check":"檢查更新","wait":"正在檢查 GitHub 上的正式版本…","failed":"無法啟動更新程式。"},
   "reference": {
     "cancel": "取消",

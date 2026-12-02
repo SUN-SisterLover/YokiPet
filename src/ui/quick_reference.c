@@ -53,12 +53,16 @@ static struct nk_rect opacity_bounds(float width) {
     return nk_rect(left, button.y + button.h + 4, SLIDER_WIDTH, SLIDER_HEIGHT);
 }
 
+static void set_opacity(YokiPetReference *r, int opacity) {
+    if (opacity != r->opacity && SDL_SetWindowOpacity(r->window, opacity / 100.f))
+        r->opacity = opacity;
+}
+
 static void slide_opacity(YokiPetReference *r, float pointer_x) {
     struct nk_rect panel = opacity_bounds(r->view.w);
     float fraction = SDL_clamp((pointer_x - panel.x - 9) / (panel.w - 51), 0.f, 1.f);
     int opacity = 20 + (int)lroundf(80 * fraction);
-    if (opacity != r->opacity && SDL_SetWindowOpacity(r->window, opacity / 100.f))
-        r->opacity = opacity;
+    set_opacity(r, opacity);
 }
 
 static SDL_HitTestResult SDLCALL reference_hit(SDL_Window *window, const SDL_Point *pt, void *userdata) {
@@ -586,6 +590,44 @@ void yokipet_reference_render(YokiPetApp *app) {
     }
 }
 
+static void start_snip(YokiPetReference *r) {
+    r->snip = yokipet_snip_start(r->window);
+    if (!r->snip) report(r, SDL_GetError());
+}
+
+static void reference_action(YokiPetReference *r, YokiPetReferenceAction action) {
+    if (!r->picture) return;
+    switch (action) {
+    case YOKIPET_REF_ZOOM_IN: case YOKIPET_REF_ZOOM_OUT:
+        r->zoom = SDL_clamp(r->zoom + (action == YOKIPET_REF_ZOOM_IN ? .05f : -.05f), .1f, 16.f);
+        constrain_pan(r);
+        break;
+    case YOKIPET_REF_ROTATE:
+        r->rotation_start = r->angle;
+        r->rotation_offset = nk_vec2(r->pan_x, r->pan_y);
+        rotate_about_view_center(r, r->angle + 0.26179939f); /* 15 degrees */
+        break;
+    case YOKIPET_REF_FLIP_X: case YOKIPET_REF_FLIP_Y:
+        if (action == YOKIPET_REF_FLIP_X) r->flip_x = !r->flip_x;
+        else r->flip_y = !r->flip_y;
+        r->angle = -r->angle;
+        break;
+    default: break;
+    }
+}
+
+static void reference_key(YokiPetReference *r, const SDL_KeyboardEvent *event) {
+    if (r->locked || r->snip || r->browsing || r->rotating || r->sliding || r->panning) return;
+    char chord[YOKIPET_SHORTCUT_CAP];
+    if (!yokipet_ui_shortcut_name(event, true, chord)) return;
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
+        if (SDL_strcasecmp(r->app->config.shortcuts.reference[i], chord) != 0) continue;
+        if (event->repeat && (i == YOKIPET_REF_FLIP_X || i == YOKIPET_REF_FLIP_Y)) return;
+        reference_action(r, (YokiPetReferenceAction)i);
+        return;
+    }
+}
+
 bool yokipet_reference_event(YokiPetApp *app,const SDL_Event *e) {
     bool dialog = file_event && e->type==file_event;
     SDL_Window *target = dialog ? SDL_GetWindowFromID(e->user.windowID) : SDL_GetWindowFromEvent(e);
@@ -633,6 +675,10 @@ bool yokipet_reference_event(YokiPetApp *app,const SDL_Event *e) {
             e->button.y / r->ui.layout_scale < minimize.y ||
             e->button.y / r->ui.layout_scale >= minimize.y + minimize.h) return true;
     }
+    if (e->type == SDL_EVENT_KEY_DOWN) {
+        reference_key(r, &e->key);
+        return true;
+    }
     if (e->type==SDL_EVENT_MOUSE_BUTTON_DOWN && e->button.button==SDL_BUTTON_LEFT) {
         struct nk_vec2 at = nk_vec2(e->button.x/r->ui.layout_scale,e->button.y/r->ui.layout_scale);
         for (int i = 0; i < REF_TOOLS; ++i) {
@@ -655,11 +701,7 @@ bool yokipet_reference_event(YokiPetApp *app,const SDL_Event *e) {
             else if (i == REF_FILE) browse(r);
             else if (i == REF_SNIP) r->scissors_pressed = true;
             else if (i == REF_FLIP_X || i == REF_FLIP_Y) {
-                if (r->picture) {
-                    if (i == REF_FLIP_X) r->flip_x = !r->flip_x;
-                    else r->flip_y = !r->flip_y;
-                    r->angle = -r->angle;
-                }
+                reference_action(r, i == REF_FLIP_X ? YOKIPET_REF_FLIP_X : YOKIPET_REF_FLIP_Y);
             } else if (i == REF_ROTATE) {
                 if (r->picture) {
                     r->rotating = true;
@@ -722,12 +764,7 @@ bool yokipet_reference_event(YokiPetApp *app,const SDL_Event *e) {
             struct nk_rect button = tool_bounds(r->view.w, REF_SNIP);
             float x = e->button.x / r->ui.layout_scale, y = e->button.y / r->ui.layout_scale;
             if (NK_INBOX(x, y, button.x, button.y, button.w, button.h)) {
-                r->snip = yokipet_snip_start(r->window);
-                if (!r->snip) {
-                    char reason[512];
-                    SDL_strlcpy(reason, SDL_GetError(), sizeof(reason));
-                    report(r, reason);
-                }
+                start_snip(r);
             }
         }
         r->scissors_pressed = false;

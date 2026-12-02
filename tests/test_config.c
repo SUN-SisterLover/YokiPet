@@ -37,6 +37,10 @@ void test_config(void) {
     CHECK(value.sound.reminder_volume_percent == 100.0f);
     CHECK(!value.sound.custom_path[0]);
 
+    CHECK(strcmp(value.shortcuts.reference[YOKIPET_REF_ZOOM_IN], "Control+=") == 0);
+    CHECK(yokipet_config_shortcut_conflicts(&value, "R", NULL));
+    value.shortcuts.reference[YOKIPET_REF_ROTATE][0] = 0;
+    memcpy(value.shortcuts.reference[YOKIPET_REF_FLIP_X], "F14", sizeof("F14"));
     value.sound.volume_percent = 140.0f;
     value.window.scale_percent = -2.0f;
     value.window.opacity_percent = 123.0f;
@@ -106,6 +110,8 @@ void test_config(void) {
     yokipet_config_defaults(&loaded);
     CHECK(yokipet_preferences_load(preferences, &loaded, &error) == YOKIPET_OK);
     CHECK(loaded.model.mirror);
+    CHECK(!loaded.shortcuts.reference[YOKIPET_REF_ROTATE][0]);
+    CHECK(strcmp(loaded.shortcuts.reference[YOKIPET_REF_FLIP_X], "F14") == 0);
     CHECK(!loaded.sound.enabled && loaded.sound.volume_percent == 42.0f);
     CHECK(!loaded.sound.event_enabled && loaded.sound.countdown_enabled);
     CHECK(loaded.sound.reminder_volume_percent == 73.0f);
@@ -138,10 +144,13 @@ void test_config(void) {
 
     const char *legacy = "yokipet-legacy-switches.json";
     write_text(legacy, "{\"format\":\"yokipet/preferences\",\"version\":2,"
+        "\"shortcuts\":{\"reference\":{\"resetView\":\"Escape\",\"pin\":\"F19\",\"flipY\":\"F19\"}},"
         "\"sound\":{\"enabled\":false,\"volume\":34}}");
     YokiPetConfig old_sound;
     yokipet_config_defaults(&old_sound);
     CHECK(yokipet_preferences_load(legacy, &old_sound, &error) == YOKIPET_OK);
+    CHECK(!yokipet_config_shortcut_conflicts(&old_sound, "Escape", NULL));
+    CHECK(strcmp(old_sound.shortcuts.reference[YOKIPET_REF_FLIP_Y], "F19") == 0);
     CHECK(!old_sound.sound.enabled && old_sound.sound.volume_percent == 34.0f);
     CHECK(old_sound.sound.event_enabled && old_sound.sound.countdown_enabled);
     CHECK(old_sound.sound.reminder_volume_percent == 34.0f);

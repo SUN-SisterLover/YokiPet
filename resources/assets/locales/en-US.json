@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "Reference shortcuts",
+    "flipX": "Flip horizontally",
+    "flipY": "Flip vertically",
+    "zoomIn": "Zoom in (5%)",
+    "zoomOut": "Zoom out (5%)",
+    "rotate": "Rotate clockwise"
+  },
   "update": {"title":"Software update","check":"Check for updates","wait":"Checking GitHub Releases…","failed":"Could not start the updater."},
   "reference": {
     "cancel": "Cancel",

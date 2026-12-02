@@ -69,7 +69,19 @@ typedef struct YokiPetAppOptions {
     YokiPetLanguage language;
 } YokiPetAppOptions;
 
+typedef enum YokiPetReferenceAction {
+    YOKIPET_REF_FLIP_X,
+    YOKIPET_REF_FLIP_Y,
+    YOKIPET_REF_ZOOM_IN,
+    YOKIPET_REF_ZOOM_OUT,
+    YOKIPET_REF_ROTATE,
+    YOKIPET_REF_ACTION_COUNT
+} YokiPetReferenceAction;
+
+extern const char *const yokipet_reference_action_ids[YOKIPET_REF_ACTION_COUNT];
+
 typedef struct YokiPetShortcutOptions {
+    char reference[YOKIPET_REF_ACTION_COUNT][YOKIPET_SHORTCUT_CAP];
     char visible_cat[YOKIPET_SHORTCUT_CAP];
     char visible_preferences[YOKIPET_SHORTCUT_CAP];
     char mirror[YOKIPET_SHORTCUT_CAP];

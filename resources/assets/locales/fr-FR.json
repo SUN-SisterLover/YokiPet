@@ -1,4 +1,12 @@
 {
+  "referenceKeys": {
+    "title": "Raccourcis de référence",
+    "flipX": "Retourner horizontalement",
+    "flipY": "Retourner verticalement",
+    "zoomIn": "Agrandir (5 %)",
+    "zoomOut": "Réduire (5 %)",
+    "rotate": "Pivoter vers la droite"
+  },
   "update": {"title":"Mise à jour","check":"Vérifier","wait":"Recherche sur GitHub Releases…","failed":"Impossible de lancer la mise à jour."},
   "reference": {
     "cancel": "Annuler",
