@@ -19,8 +19,8 @@ typedef enum YokiPetUIIcon {
     YOKIPET_UI_ICON_FOLDER,
     YOKIPET_UI_ICON_TRASH,
     YOKIPET_UI_ICON_CIRCLE_X,
-    YOKIPET_UI_ICON_PLAY,
-    YOKIPET_UI_ICON_SYNC,
+    YOKIPET_UI_ICON_PICKER, /* Radial icons replace the old play and sync cells. */
+    YOKIPET_UI_ICON_PALETTE,
     YOKIPET_UI_ICON_CLOSE,
     YOKIPET_UI_ICON_CALENDAR,
     YOKIPET_UI_ICON_SCHEDULE,
@@ -31,5 +31,13 @@ typedef enum YokiPetUIIcon {
     YOKIPET_UI_ICON_PASSTHROUGH,
     YOKIPET_UI_ICON_COUNT
 } YokiPetUIIcon;
+
+/* Only the radial texture repurposes this cell. */
+#define YOKIPET_UI_ICON_WEB YOKIPET_UI_ICON_WAND
+
+static inline int yokipet_ui_radial_icon_upright(int icon) {
+    return icon == YOKIPET_UI_ICON_PICKER || icon == YOKIPET_UI_ICON_PALETTE ||
+        icon == YOKIPET_UI_ICON_WEB || icon == YOKIPET_UI_ICON_CLOSE;
+}
 
 #endif

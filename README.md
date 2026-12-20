@@ -1,128 +1,98 @@
-# YokiPet
+<p align="center">
+  <img src="docs/images/wheel.png" width="218" alt="薄荷水滴桌宠与十瓣工具轮盘">
+</p>
 
-一个简单的 PNG 图片桌面宠物。透明背景、逐角色位置微调、右键轮盘，无 Live2D 或其他模型运行时。
+<h1 align="center">YokiPet</h1>
 
-C11 + SDL3 + OpenGL 实现。
+<p align="center">给画师用的 PNG 桌宠。右键打开轮盘，排稿、计时、找参考、取色。</p>
 
-Windows 用户可以从 [GitHub Releases](https://github.com/SUN-SisterLover/YokiPet/releases/latest) 下载 `YokiPet.exe`，放在自己有写入权限的文件夹中，双击启动。公开版内置薄荷色水滴角色，在「模型管理」中可以导入自己的 PNG。
+<p align="center">
+  <a href="https://github.com/SUN-SisterLover/YokiPet/releases/latest/download/YokiPet.exe"><strong>下载 Windows x64 版</strong></a>
+  · <a href="docs/GUIDE.md">使用手册</a>
+  · <a href="CHANGELOG.md">更新日志</a>
+  · <a href="https://github.com/SUN-SisterLover/YokiPet/releases">所有版本</a>
+</p>
 
-在「设置 → 通用设置 → 软件更新」点击「检查更新」即可检查正式版。确认后会下载并核对 SHA-256，随后重启桌宠。排单、设置和导入的角色保存在应用数据目录。重启会结束当前计时，关闭临时参考窗。
+## 开始使用
 
-## 构建
+下载 `YokiPet.exe`，放在自己有写入权限的文件夹里，双击启动。公开版自带薄荷水滴，可以在「设置 → 模型管理」导入自己的透明 PNG。
 
-依赖：
+- **打开工具**　右键单击角色，再点花瓣。也可以按住右键，划到对应花瓣松开。
+- **调整大小**　在「显示设置」里改「整体大小」。只调整角色与轮盘的相对位置和大小，用「位置微调」。
+- **升级旧版**　在「设置 → 通用设置 → 软件更新」点「检查更新」。重启前请留好临时参考图，保存想保留的临时色卡。
 
-- CMake 3.24 或更高版本
-- C11 编译器
-- 桌面 OpenGL 开发文件
-- 首次配置需要联网（默认下载 SDL3、yyjson、stb、Nuklear）
+**[v0.1.7 更新了什么？](CHANGELOG.md)**　这次加入了调色板、屏幕取色、待排期订单池和桌面搜索栏。订单可以单独记工时，画画时也能用快捷键控制参考图。
 
-Windows（Visual Studio 2022，x64）：
+## 从接稿到交稿
+
+接到委托还没定日期时，只填单名就能存进「待排期」。确定档期后把卡片拖进日历，点订单上的播放键开始计时。关掉日历，桌宠上仍能看见本次时长。
+
+<p align="center">
+  <img src="docs/images/orders.png" width="760" alt="排单月历，顶部是当前订单的计时条，底部是待排期订单池">
+</p>
+
+每单可以附三张参考图。「事件」里能查看临近开工、交稿和逾期的订单，也能添加单独的定时提醒。[了解订单、计时与提醒](docs/GUIDE.md#排单与计时)
+
+## 找参考，放到画布旁
+
+| 网页搜索 | 快速参考 |
+| :--- | :--- |
+| ![搜索栏展开常用参考站点，已选中 pixiv](docs/images/search.png) | ![快速参考窗口中的示例插画与浮动工具栏](docs/images/reference.png) |
+| 点「＋」选站点，用同一组关键词依次搜索。默认搜索打开综合网页，搜完保留输入。 | 拖入图片或框选截图。窗口可以分别置顶、调透明度和开启穿透，图片可以翻转、缩放、旋转和撤回。 |
+
+在 Windows 上，默认按 `Ctrl+Alt+F9` 切换全局快捷键。开启后，已绑定的按键优先控制桌宠。调好参考图后，再按一次就能把按键交回绘画软件。
+
+[搜索与收藏](docs/GUIDE.md#网页搜索) · [参考窗口与快捷键](docs/GUIDE.md#快速参考)
+
+## 从屏幕取一笔颜色
+
+用「屏幕取色」选中像素，就会复制六位 HEX 色码。打开「调色板」，可以继续调明度、找冷暖变化，或把整张图提炼成自己的色卡。
+
+| 色轮 | 藏色 | 图片提色 |
+| :---: | :---: | :---: |
+| ![色轮和 HSB 滑条](docs/images/palette.png) | ![深色主题下的藏色面板](docs/images/tones.png) | ![从一张插画生成临时色卡](docs/images/extract.png) |
+
+在小画板上试色，轻点笔迹就能取回颜色。Windows 版还可以与 Photoshop、CLIP STUDIO PAINT 双向同步绘画色。CSP 首次连接需要框选配对二维码。
+
+[取色与调色](docs/GUIDE.md#调色板) · [连接绘画软件](docs/GUIDE.md#颜色同步)
+
+## 数据与备份
+
+在 Windows 上按 `Win+R`，输入 `%APPDATA%\YokiPet\YokiPet` 打开数据目录。换电脑时，先退出桌宠，再复制整个目录，排单图片、色卡和自定义角色也会一起带走。[各平台路径与更新问题](docs/GUIDE.md#数据与更新)
+
+<details>
+<summary><strong>从源码构建</strong></summary>
+
+项目使用 C11、SDL3 和桌面 OpenGL。需要 CMake 3.24 或更高版本、C11 编译器和 OpenGL 开发文件。默认首次配置会联网获取 SDL3、yyjson、stb、Nuklear 和 miniaudio，Windows 还会获取用于识别配对二维码的 quirc。
+
+### Windows x64
+
+在安装了 Visual Studio 2022「使用 C++ 的桌面开发」组件的环境中运行 `build.bat`，也可以手动构建。
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DYOKIPET_FETCH_DEPS=ON
 cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-产物为 `build/Release/YokiPet.exe`。
+双击 `build/Release/YokiPet.exe` 启动。发布 Windows 更新时，先递增 `CMakeLists.txt` 中的版本号，再将同一次构建生成的 `YokiPet.exe` 和 `update.json` 上传到对应的 GitHub 正式版，标签格式为 `vX.Y.Z`。客户端读取 Latest 版本的清单。
 
-Linux / macOS：
+### Linux 与 macOS
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DYOKIPET_FETCH_DEPS=ON
 cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ```
 
-Windows 上也可以直接运行 `build.bat`，完成后双击 `build/Release/YokiPet.exe` 启动桌宠。构建日志保存在 `build`。
+部分功能依赖 Windows 系统接口，详见[使用手册](docs/GUIDE.md)。
 
-## PNG 角色
+### 内置资源
 
-内置角色位于 `resources/assets/models/standard/pet.png`。每个角色目录包含：
+默认角色位于 `resources/assets/models/standard/pet.png`。设置侧栏、Windows 图标和点按声音分别使用 `resources/assets/logo.png`、`resources/assets/windows-icon.png` 和 `resources/assets/press.wav`。需要重建公开素材时，安装 Pillow 后运行 `python scripts/generate-public-assets.py`。
 
-- `pet.png`：带透明通道的角色图片。
-- `model.json`：可选，保存显示名称。
-
-在「模型管理」中点击导入卡片，或将 PNG 文件/包含 PNG 的文件夹拖入设置窗口即可导入。
-角色保存在应用数据目录的 `custom-models` 中，可切换或删除，不需要模型转换。
-
-在「模型管理 → 微调」中，轮盘作为固定的对照。拖动 PNG 或用 X/Y 按钮调整位置（±160 像素），在预览上滚动鼠标滚轮或使用「PNG 大小」按钮调整图片大小。每个角色独立保存这两项设置。
-在「显示设置 → 整体大小」中可将轮盘、PNG 和位置偏移一起等比缩放。
-
-## 点按音效
-
-在角色不透明区域单击左键会播放短音效；拖动角色、点击透明区域或使用右键轮盘不会触发。
-按下时角色会轻微下压缩小，松开后弹簧回弹，拖拽开始后会立即恢复原状。
-「设置 → 音效设置」集中管理点按音效和提醒音。点按音效支持开关、调节音量、试听和恢复默认。事件到点、倒计时结束的铃声可以分别开关，共用独立的提醒音量和试听按钮。
-可选择 WAV、MP3 或 FLAC 自定义音频，文件会复制到应用数据目录的 `custom-audio`，
-因此移动或删除原始文件不会影响已配置的音效。
-
-## 数据与配置
-
-配置、导入角色和缓存保存在各平台的应用数据目录：
-
-- Windows：`%APPDATA%\YokiPet\YokiPet`
-- macOS：`~/Library/Application Support/YokiPet/YokiPet`
-- Linux：`~/.local/share/YokiPet/YokiPet`
-
-## 轮盘菜单
-
-在桌宠上按右键，会以动画从中心展开十瓣轮盘；按住右键拖到花瓣上松开即可执行。
-在「排单 → 事件」中查看未完成订单，或点击「事件 → ＋」添加定时提醒。订单开工前显示距离开始，开工后显示距离截止；过期订单显示逾期天数。再次选择轮盘的「计时」即可清零并退出。
-
-Windows 上，轮盘显示在独立的透明窗口中，展开和收起时角色保持原尺寸和位置。
-
-| 花瓣（正上方起顺时针） | 功能 |
-| --- | --- |
-| 设置 | 打开设置窗口 |
-| 排单 | 打开「画师工具」排单日历 |
-| 计时 | 点角色计时条的时、分、秒可分别输入，每组保留末两位。左侧播放或暂停，右侧红色方块清零。全零时播放为正计时 |
-| 快速参考 | 展开第二圈。「＋」新建参考框，上方的「×」收起第二圈并保留参考图。点缩略图找回窗口并解除鼠标穿透。 |
-| 100% | 恢复 100% 窗口大小 |
-| 镜像 | 开关左右镜像 |
-| 穿透 | 开关鼠标穿透 |
-| 隐藏 | 隐藏桌宠（可从托盘恢复） |
-| 添加角色 | 导入 PNG 图片 |
-| 退出 | 退出应用 |
-
-点击浅灰画布中央的上传图标选图，也可直接拖入图片。拖动顶部空白处移动窗口，拖动边缘调整大小。滚轮缩放图片，拖动平移，双击恢复适应窗口。右上角可左右或上下翻转参考图。按住旋转按钮，参考图会绕当前窗口中心旋转，保持原来的缩放比例。按住左右拖动可精调角度。点亮图钉后，用数字两侧的减号和加号调整置顶顺序。即使只开一张图也能预设编号，1 最靠前。选到已用编号时，两张图交换顺序。右上角的鼠标箭头开启穿透，二重圈里对应缩略图的右下角会显示同款标记，点击缩略图可解除穿透。点半填充圆展开透明度滑条，再点一次收起。点文件夹选图，或点右侧剪刀在桌面拖框，松手即可取图，Esc 取消。拖入、选图或截图遇到已有参考图时，确认替换后才会更新。点击排单中的参考图也会打开参考框。
-
-在「设置 → 快捷键 → 参考快捷键」可绑定左右镜像、上下镜像、放大、缩小和旋转。点击参考窗后，默认用 Ctrl 加等号或加号放大、Ctrl 加减号缩小，每次 5%；按 R 顺时针旋转 15°。两个镜像键可自行绑定。
-
-操作方式：
-
-- **按住右键拖到花瓣后松开**：直接执行该花瓣。
-- **右键单击（不拖动）**：轮盘固定展开，移动鼠标高亮花瓣，左键执行；
-  右键再按一次或左键点中心关闭。
-- **Shift + 右键拖动**：调整桌宠大小。
-- 普通滚轮不会缩放桌宠。Ctrl + 滚轮调透明度。
-
-## 画师工具：排单
-
-在轮盘选择「排单」即可打开工作台。左侧可以切换「排单」日历和「事件」提醒。
-
-- 按月查看接单安排，`‹` `›` 翻月，「今天」回到当前月份。
-- 点右上角 `+` 新建排单：单名、启程/结束（点日期块弹出年月日小日历，可翻年/翻月）、颜色、完成度（未开工/工作中/已完成）、使用类型（私用/商用）、实收价格（有偿/无偿 + 金额）。
-- 来源和稿件类别是下拉菜单，右侧 `+` 可以添加自定义来源/类别；自定义项会保存在 `schedule.json` 里，下次打开仍然可用。
-- 详细要求支持多行文字；下方图片区是固定的正方形占位，点击或把图片拖进来即可添加（最多 3 张），缩略图按正方形排一行，文件会复制到应用数据目录的 `schedule-images`。
-- 编辑弹窗内容较多时可以上下滚动（鼠标滚轮或右侧滑条），底部取消/保存按钮固定不动。
-- 日历上左键任意色条即可打开详情编辑；已完成（进度=已完成）的排单在日历上会淡化显示。
-- 条状色块会跨天显示在月历上，同一周重叠的排单自动分层。
-- 排单保存在应用数据目录的 `schedule.json`，完全本地，不联网。
-
-## 维护者发布 Windows 更新
-
-1. 在 `CMakeLists.txt` 的 `project(YokiPet VERSION …)` 中递增版本号并提交到公开仓库。
-2. 运行 `build.bat`，然后运行 `ctest --test-dir build -C Release --output-on-failure`。
-3. 在 GitHub Releases 新建正式版本，标签用 `v` 加同一版本号。上传同一次构建在 `build/Release` 生成的 `YokiPet.exe` 和 `update.json`，发布为 Latest。客户端会自动读取这份清单。
-
-运行 `python scripts/generate-public-assets.py` 可重建默认角色、工具图标、Windows 图标和提醒铃声，需要 Pillow。设置侧栏使用 `resources/assets/logo.png`，Windows 程序图标使用 `resources/assets/windows-icon.png`，内置点按音效取自 `resources/assets/press.wav`。个人导入的素材仅保存在使用者的应用数据目录。
-
-## 测试
-
-```bash
-ctest --test-dir build -C Release --output-on-failure
-```
+</details>
 
 ## 许可
 
-源代码以 AGPL-3.0-only 发布，全文见 [LICENSE](LICENSE)。
+源代码采用 [AGPL-3.0-only](LICENSE)。第三方组件的许可见[第三方声明](THIRD_PARTY_NOTICES.md)和[随程序分发的许可文件](resources/assets/licenses)。

@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL_opengl.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 struct YokiPetUIPaintTexture {
@@ -15,7 +16,6 @@ struct YokiPetUIPaintTexture {
 #define PAINT_CACHE_COUNT 48
 #define PAINT_CACHE_BYTE_LIMIT (32u * 1024u * 1024u)
 
-static YokiPetUIPaintTexture textures[PAINT_CACHE_COUNT];
 static uint64_t use_counter;
 
 static void release_texture(YokiPetUIPaintTexture *item) {
@@ -30,8 +30,8 @@ static bool reserve_bytes(YokiPetUIBackend *backend,
         size_t used = 0;
         YokiPetUIPaintTexture *oldest = NULL;
         for (size_t i = 0; i < PAINT_CACHE_COUNT; ++i) {
-            YokiPetUIPaintTexture *item = &textures[i];
-            if (item == keep || item->backend != backend || !item->texture)
+            YokiPetUIPaintTexture *item = &backend->paint_cache[i];
+            if (item == keep || !item->texture)
                 continue;
             used += item->bytes;
             bool stale = !backend->paint_frame_marker ||
@@ -47,18 +47,20 @@ static bool reserve_bytes(YokiPetUIBackend *backend,
 
 YokiPetUIPaintTexture *yokipet_ui_paint_cache_get(
     YokiPetUIBackend *backend, const YokiPetUIPaintKey *key) {
+    if (!backend->paint_cache) {
+        backend->paint_cache = calloc(PAINT_CACHE_COUNT,sizeof(*backend->paint_cache));
+        if (!backend->paint_cache) return NULL;
+    }
     YokiPetUIPaintTexture *empty = NULL, *oldest = NULL;
-    for (size_t i = 0; i < sizeof(textures) / sizeof(textures[0]); ++i) {
-        YokiPetUIPaintTexture *item = &textures[i];
-        if (item->texture && item->backend == backend &&
+    for (size_t i = 0; i < PAINT_CACHE_COUNT; ++i) {
+        YokiPetUIPaintTexture *item = &backend->paint_cache[i];
+        if (item->texture &&
             memcmp(&item->key, key, sizeof(*key)) == 0) {
             item->used = ++use_counter;
             return item;
         }
         if (!item->texture && !empty) empty = item;
-        bool reusable = item->backend == backend &&
-            (!backend->paint_frame_marker ||
-                item->used < backend->paint_frame_marker);
+        bool reusable = !backend->paint_frame_marker || item->used < backend->paint_frame_marker;
         if (reusable && (!oldest || item->used < oldest->used)) oldest = item;
     }
     YokiPetUIPaintTexture *item = empty ? empty : oldest;
@@ -128,12 +130,34 @@ void yokipet_ui_paint_cache_draw(struct nk_context *context,
     nk_draw_image(nk_window_get_canvas(context), bounds, &image, tint);
 }
 
+/* The texture is in physical pixels, but its corners have a fixed logical
+   radius. Share one alpha mask for all widths, including animated buttons. */
+void yokipet_ui_paint_cache_slices(struct nk_context *context,
+    struct nk_rect bounds, const YokiPetUIPaintTexture *item,
+    int corner, struct nk_color tint) {
+    int w = (int)bounds.w, h = (int)bounds.h;
+    int cx = NK_MIN(corner, w / 2), cy = NK_MIN(corner, h / 2);
+    int x[] = {0,cx,w-cx,w}, y[] = {0,cy,h-cy,h};
+    int n = item->key.width, r = item->key.radius;
+    int src[] = {0,r,n-r,n};
+    struct nk_command_buffer *canvas = nk_window_get_canvas(context);
+    for (int j=0; j<3; ++j) for (int i=0; i<3; ++i) {
+        int dx = x[i+1]-x[i], dy = y[j+1]-y[j];
+        if (!dx || !dy) continue;
+        struct nk_image image = nk_subimage_id((int)item->texture,
+            (nk_ushort)n,(nk_ushort)n,nk_rect((float)src[i],(float)src[j],
+            (float)(src[i+1]-src[i]),(float)(src[j+1]-src[j])));
+        nk_draw_image(canvas,nk_rect((float)((int)bounds.x+x[i]),
+            (float)((int)bounds.y+y[j]),(float)dx,(float)dy),&image,tint);
+    }
+}
+
 void yokipet_ui_paint_cache_begin_frame(YokiPetUIBackend *backend) {
     if (!backend) return;
     uint64_t marker = backend->paint_frame_marker;
-    if (marker) for (size_t i = 0; i < PAINT_CACHE_COUNT; ++i) {
-        YokiPetUIPaintTexture *item = &textures[i];
-        if (item->backend == backend && item->texture && item->used < marker)
+    if (marker && backend->paint_cache) for (size_t i = 0; i < PAINT_CACHE_COUNT; ++i) {
+        YokiPetUIPaintTexture *item = &backend->paint_cache[i];
+        if (item->texture && item->used < marker)
             release_texture(item);
     }
     backend->paint_frame_marker = use_counter + 1;
@@ -142,9 +166,9 @@ void yokipet_ui_paint_cache_begin_frame(YokiPetUIBackend *backend) {
 size_t yokipet_ui_paint_cache_usage(YokiPetUIBackend *backend,
     size_t *texture_count) {
     size_t bytes = 0, count = 0;
-    for (size_t i = 0; i < sizeof(textures) / sizeof(textures[0]); ++i) {
-        const YokiPetUIPaintTexture *item = &textures[i];
-        if (item->backend != backend || !item->texture) continue;
+    if (backend && backend->paint_cache) for (size_t i = 0; i < PAINT_CACHE_COUNT; ++i) {
+        const YokiPetUIPaintTexture *item = &backend->paint_cache[i];
+        if (!item->texture) continue;
         bytes += item->bytes;
         count++;
     }
@@ -153,10 +177,12 @@ size_t yokipet_ui_paint_cache_usage(YokiPetUIBackend *backend,
 }
 
 void yokipet_ui_paint_cache_destroy(YokiPetUIBackend *backend) {
-    for (size_t i = 0; i < sizeof(textures) / sizeof(textures[0]); ++i) {
-        YokiPetUIPaintTexture *item = &textures[i];
-        if (item->backend != backend) continue;
-        release_texture(item);
+    if (!backend) return;
+    if (backend->paint_cache) {
+        for (size_t i = 0; i < PAINT_CACHE_COUNT; ++i)
+            release_texture(&backend->paint_cache[i]);
+        free(backend->paint_cache);
+        backend->paint_cache = NULL;
     }
-    if (backend) backend->paint_frame_marker = 0;
+    backend->paint_frame_marker = 0;
 }

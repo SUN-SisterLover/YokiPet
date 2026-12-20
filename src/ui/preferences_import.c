@@ -29,6 +29,8 @@ struct YokiPetImportDialog {
     SDL_Mutex *mutex;
     Uint32 event_type;
     SDL_WindowID window_id;
+    YokiPetFilePurpose purpose;
+    Uint64 draft;
     SDL_Thread *worker;
     YokiPetImportJob *worker_job;
     int references;
@@ -177,7 +179,7 @@ static bool start_job(YokiPetImportDialog *dialog, YokiPetApp *app,
     snprintf(job->data_root, sizeof(job->data_root), "%s", app->data_root);
     job->dialog = dialog;
     SDL_LockMutex(dialog->mutex);
-    if (!dialog->active || dialog->busy) {
+    if (!dialog->active || dialog->busy || dialog->open) {
         SDL_UnlockMutex(dialog->mutex);
         return false;
     }
@@ -217,6 +219,13 @@ static void SDLCALL import_callback(void *userdata, const char *const *files,
 
 bool yokipet_preferences_import_open(YokiPetImportDialog *dialog,
     SDL_Window *window) {
+    return yokipet_preferences_pick_file(dialog, window, YOKIPET_FILE_MODEL, 0);
+}
+
+/* SDL can finish the file dialog on a worker thread. Pass paths back through
+ * the app's event queue and keep the original draft identity until dispatch. */
+bool yokipet_preferences_pick_file(YokiPetImportDialog *dialog,
+    SDL_Window *window, YokiPetFilePurpose purpose, Uint64 draft) {
     if (!dialog || !window) return false;
     SDL_LockMutex(dialog->mutex);
     if (!dialog->active || dialog->open || dialog->busy) {
@@ -224,11 +233,18 @@ bool yokipet_preferences_import_open(YokiPetImportDialog *dialog,
         return false;
     }
     dialog->open = true;
+    dialog->purpose = purpose;
+    dialog->draft = draft;
     dialog->window_id = SDL_GetWindowID(window);
     ++dialog->references;
     SDL_UnlockMutex(dialog->mutex);
-    static const SDL_DialogFileFilter filters[] = {{"PNG images", "png"}};
-    SDL_ShowOpenFileDialog(import_callback, dialog, window, filters, 1, NULL, true);
+    static const SDL_DialogFileFilter filters[] = {
+        [YOKIPET_FILE_MODEL] = {"PNG images", "png"},
+        [YOKIPET_FILE_ORDER_IMAGE] = {"Images", "png;jpg;jpeg;webp;bmp"},
+        [YOKIPET_FILE_SOUND] = {"Audio files", "wav;mp3;flac"}
+    };
+    SDL_ShowOpenFileDialog(import_callback, dialog, window, &filters[purpose], 1,
+        NULL, purpose == YOKIPET_FILE_MODEL);
     return true;
 }
 
@@ -268,11 +284,22 @@ bool yokipet_preferences_import_event(YokiPetImportDialog *dialog,
         SDL_Window *owner = SDL_GetWindowFromID(event->user.windowID);
         SDL_LockMutex(dialog->mutex);
         dialog->open = false;
-        bool accept = dialog->active && owner != NULL;
+        bool accept = dialog->active && owner && app && job && job->count;
+        YokiPetFilePurpose purpose = dialog->purpose;
+        Uint64 draft = dialog->draft;
         SDL_UnlockMutex(dialog->mutex);
-        if (accept && app && job && !start_job(dialog, app,
-            event->user.windowID, job)) free_job(job);
-        else if (!accept) free_job(job);
+        if (accept && purpose == YOKIPET_FILE_MODEL) {
+            if (start_job(dialog, app, event->user.windowID, job)) return true;
+        } else if (accept && purpose == YOKIPET_FILE_ORDER_IMAGE && app->studio &&
+            owner == app->studio->window) {
+            YokiPetSchedulePage *page = &app->studio->schedule;
+            if (page->dialog_open && !page->closing_ns && page->opened_ns == draft)
+                yokipet_schedule_drop_file(page, job->paths[0]);
+        } else if (accept && purpose == YOKIPET_FILE_SOUND && app->preferences &&
+            owner == app->preferences->window) {
+            yokipet_preferences_apply_sound(app, job->paths[0]);
+        }
+        free_job(job);
         return true;
     }
     if (event->user.code == YOKIPET_IMPORT_COMPLETE_CODE && app && job) {

@@ -2,8 +2,12 @@
 
 #include "runtime.h"
 #include "../ui/timer_mode.h"
+#include "../ui/color_picker.h"
+#include "../ui/color_board.h"
+#include "../ui/web_search.h"
 #include "../ui/quick_reference.h"
 #include "../ui/ui_icons.h"
+#include "../ui/ui_animation.h"
 #include "yokipet/preferences.h"
 
 #include <float.h>
@@ -18,24 +22,8 @@ static void run_preferences(YokiPetApp *app) {
     yokipet_window_menu_action(app, YOKIPET_MENU_PREFERENCES);
 }
 
-
-static void run_reset_scale(YokiPetApp *app) {
-    yokipet_window_cancel_wheel_animation(app);
-    yokipet_window_set_scale(app, 100.0f);
-}
-
-static void run_mirror(YokiPetApp *app) {
-    app->config.model.mirror = !app->config.model.mirror;
-    app->dirty = true;
-    yokipet_preferences_invalidate(app->preferences);
-}
-
 static void run_schedule(YokiPetApp *app) {
     yokipet_preferences_show_page(app->studio, 0);
-}
-
-static void run_pass_through(YokiPetApp *app) {
-    yokipet_window_menu_action(app, YOKIPET_MENU_PASS_THROUGH);
 }
 
 static void run_hide(YokiPetApp *app) {
@@ -51,16 +39,16 @@ static void run_exit(YokiPetApp *app) {
 }
 
 static const YokiPetRadialItem items[YOKIPET_RADIAL_COUNT] = {
-    {"设置", YOKIPET_UI_ICON_SETTINGS, 0.23f, 0.51f, 0.96f, run_preferences},
-    {"排单", YOKIPET_UI_ICON_SCHEDULE, 0.84f, 0.51f, 0.08f, run_schedule},
-    {"计时", YOKIPET_UI_ICON_STOPWATCH, 0.95f, 0.37f, 0.46f, yokipet_timer_mode_toggle},
-    {"快速参考", YOKIPET_UI_ICON_REFERENCE, 0.65f, 0.43f, 0.82f, NULL, &yokipet_reference_ring},
-    {"还原", YOKIPET_UI_ICON_PLAY, 0.96f, 0.62f, 0.04f, run_reset_scale},
-    {"镜像", YOKIPET_UI_ICON_SYNC, 0.08f, 0.72f, 0.65f, run_mirror},
-    {"穿透", YOKIPET_UI_ICON_WAND, 0.39f, 0.40f, 0.95f, run_pass_through},
-    {"隐藏", YOKIPET_UI_ICON_CLOSE, 0.39f, 0.45f, 0.55f, run_hide},
-    {"导入", YOKIPET_UI_ICON_UPLOAD, 0.13f, 0.77f, 0.37f, run_add_model},
-    {"退出", YOKIPET_UI_ICON_CIRCLE_X, 0.94f, 0.27f, 0.27f, run_exit},
+    {"设置", YOKIPET_UI_ICON_SETTINGS, .957f, .478f, .741f, .run = run_preferences},
+    {"排单", YOKIPET_UI_ICON_SCHEDULE, .655f, .545f, .980f, .run = run_schedule},
+    {"计时", YOKIPET_UI_ICON_STOPWATCH, .957f, .478f, .741f, .run = yokipet_timer_mode_toggle},
+    {"快速参考", YOKIPET_UI_ICON_REFERENCE, .655f, .545f, .980f, .subring = &yokipet_reference_ring},
+    {"屏幕取色", YOKIPET_UI_ICON_PICKER, .957f, .478f, .741f, .run = yokipet_color_pick},
+    {"调色板", YOKIPET_UI_ICON_PALETTE, .655f, .545f, .980f, .run = yokipet_color_board_open},
+    {"网页搜索", YOKIPET_UI_ICON_WEB, .957f, .478f, .741f, .run = yokipet_web_open},
+    {"隐藏", YOKIPET_UI_ICON_CLOSE, .655f, .545f, .980f, .run = run_hide},
+    {"导入", YOKIPET_UI_ICON_UPLOAD, .957f, .478f, .741f, .run = run_add_model},
+    {"退出", YOKIPET_UI_ICON_CIRCLE_X, .857f, .360f, .541f, .run = run_exit},
 };
 
 const YokiPetRadialItem *yokipet_radial_items(void) { return items; }
@@ -430,8 +418,9 @@ void yokipet_radial_menu_update(YokiPetApp *app, uint64_t now) {
         ? (float)(now - menu->last_ns) / 1000000000.0f : 0.016f;
     menu->last_ns = now;
     if (elapsed > 0.1f) elapsed = 0.1f;
-    if (menu->closing && now - menu->close_ns >
-        (uint64_t)(YOKIPET_RADIAL_CLOSE_SECONDS * 1000000000.0f)) {
+    bool motion = yokipet_ui_motion_enabled();
+    if (menu->closing && (!motion || now - menu->close_ns >
+        (uint64_t)(YOKIPET_RADIAL_CLOSE_SECONDS * 1000000000.0f))) {
         menu->closing = false;
         restore_window(app, menu);
         menu->dragged = false;
@@ -455,7 +444,7 @@ void yokipet_radial_menu_update(YokiPetApp *app, uint64_t now) {
     }
     if (!menu->open) return;
     update_selection(app, menu);
-    float rate = 1.0f - expf(-elapsed * 18.0f);
+    float rate = motion ? 1.0f - expf(-elapsed * 18.0f) : 1.f;
     for (int i = 0; i < YOKIPET_RADIAL_COUNT; ++i) {
         float target = i == menu->selected ? 1.0f : 0.0f;
         menu->highlight[i] += (target - menu->highlight[i]) * rate;

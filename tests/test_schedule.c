@@ -124,6 +124,8 @@ void test_schedule(void) {
     CHECK(loaded.entries[0].source == 2);
     CHECK(loaded.entries[0].category == 1);
     CHECK(loaded.entries[0].progress == 2);
+    CHECK(!yokipet_schedule_can_track_time(&loaded.entries[0]));
+    CHECK(!yokipet_schedule_can_track_time(NULL));
     CHECK(strcmp(loaded.entries[0].details, "透明背景，按参考图") == 0);
     CHECK(loaded.entries[0].image_count == 1);
     CHECK(strcmp(loaded.entries[0].images[0],
@@ -149,6 +151,36 @@ void test_schedule(void) {
         "头像") == 0);
     CHECK(loaded.next_id > schedule.entries[2].id);
 
+    YokiPetScheduleEntry *moved = yokipet_schedule_find(&loaded, second_id);
+    CHECK(moved != NULL);
+    if (moved) {
+        moved->worked_ms = 9876543;
+        CHECK(yokipet_schedule_span(moved) == 3);
+        CHECK(yokipet_schedule_remind(moved, 20671));
+        CHECK(yokipet_schedule_can_track_time(moved));
+        yokipet_schedule_unplan(moved);
+        CHECK(moved->unscheduled && yokipet_schedule_span(moved) == 3);
+        CHECK(!yokipet_schedule_remind(moved, 20671));
+        CHECK(!yokipet_schedule_can_track_time(moved));
+        CHECK(yokipet_schedule_save(path, &loaded, &error) == YOKIPET_OK);
+        CHECK(yokipet_schedule_load(path, &loaded, &error) == YOKIPET_OK);
+        CHECK(moved->id == second_id && moved->unscheduled && moved->worked_ms == 9876543);
+        CHECK(yokipet_schedule_span(moved) == 3 && moved->image_count == 2);
+        CHECK(!yokipet_schedule_can_track_time(moved));
+        CHECK(!yokipet_schedule_set_range(moved, -1, 2));
+        CHECK(!yokipet_schedule_set_range(moved, 2, 1));
+        CHECK(!yokipet_schedule_set_range(moved, 1, 999999));
+        CHECK(moved->unscheduled);
+        CHECK(yokipet_schedule_set_range(moved, 0, 2));
+        CHECK(!moved->unscheduled && yokipet_schedule_remind(moved, 0));
+        CHECK(yokipet_schedule_can_track_time(moved));
+        CHECK(yokipet_schedule_update(&loaded, second_id, &update));
+        CHECK(moved->worked_ms == 9876543 && !moved->unscheduled);
+    }
+    first.unscheduled = true;
+    CHECK(yokipet_schedule_add(&loaded, &first));
+    CHECK(loaded.entries[3].unscheduled && !loaded.entries[3].worked_ms);
+    CHECK(!yokipet_schedule_remind(&loaded.entries[0], 20668));
     CHECK(yokipet_path_remove(path));
     CHECK(yokipet_path_remove(directory));
 }

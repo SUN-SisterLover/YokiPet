@@ -3,6 +3,7 @@
 #include "ui_animation.h"
 #include "ui_backend.h"
 #include "ui_catime.h"
+#include "studio_ui.h"
 #include "ui_paint.h"
 
 #include <SDL3/SDL.h>
@@ -81,8 +82,8 @@ static float fit_notice_text(const struct nk_user_font *font,
 static void draw_notice(YokiPetPreferences *value,
     struct nk_context *context, YokiPetPreferenceNotice *notice,
     float width, float y, uint64_t now) {
-    YokiPetUIPalette p = yokipet_ui_palette(
-        yokipet_ui_dark(context));
+    bool dark = yokipet_ui_dark(context);
+    YokiPetUIPalette p = yokipet_ui_palette(dark);
     const struct nk_user_font *font = yokipet_ui_label_font(context);
     char label_text[sizeof(notice->message)];
     float text_width = fit_notice_text(font, notice->message,
@@ -92,22 +93,24 @@ static void draw_notice(YokiPetPreferences *value,
         (NOTICE_ENTER_MS * 1000000.0f);
     float progress = yokipet_ui_ease(YOKIPET_UI_EASE_SPRING,
         NK_CLAMP(0.0f, elapsed, 1.0f));
+    if (!yokipet_ui_motion_enabled()) progress = 1.f;
     float opacity = NK_CLAMP(0.0f, progress, 1.0f);
     float shown_width = toast_width * (.9f + .1f * progress);
     struct nk_rect bounds = nk_rect((width - shown_width) * .5f,
         y - 12.0f * (1.0f - progress), shown_width, 41.0f);
-    struct nk_color tone = notice->error ? p.danger : p.pink;
-    if (p.effects) yokipet_ui_paint_shadow(context, bounds, 20, 0, 8,
-        notice->error ? 25.0f : 22.0f, 0, nk_rgba(tone.r, tone.g, tone.b,
-        (nk_byte)((notice->error ? 102 : 89) * opacity)));
+    struct nk_color tone = notice->error ? p.danger_background : p.lavender_wash;
+    if (p.effects) yokipet_ui_paint_shadow(context,bounds,20,0,4,12,0,
+        yokipet_ui_color_alpha(p.shadow,opacity));
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    nk_fill_rect(canvas, bounds, 20, nk_rgba(tone.r, tone.g, tone.b,
-        (nk_byte)(255 * opacity)));
+    yokipet_ui_paint_pill(context,bounds,yokipet_ui_color_alpha(tone,opacity),
+        yokipet_ui_color_alpha(p.surface,opacity));
     struct nk_rect label = nk_rect(bounds.x + (bounds.w - text_width) * .5f,
         bounds.y + (bounds.h - font->height) * .5f,
         NK_MIN(text_width + 1, bounds.w - 20), font->height);
+    struct nk_color ink = notice->error ? p.danger : p.violet;
+    ink.a = (nk_byte)(255 * opacity);
     nk_draw_text(canvas, label, label_text, nk_strlen(label_text), font,
-        nk_rgba(0, 0, 0, 0), nk_rgba(255, 255, 255, (nk_byte)(255 * opacity)));
+        nk_rgba(0, 0, 0, 0), ink);
     value->render_dirty = true;
 }
 

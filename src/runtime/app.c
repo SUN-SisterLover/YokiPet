@@ -1,10 +1,17 @@
 #include "runtime.h"
+#ifdef _WIN32
+#include "../platform/windows_reference_hotkeys.h"
+#endif
 #include "alarms.h"
+#include "studio_store.h"
 #ifdef _WIN32
 #include "../platform/windows_update.h"
 #endif
 #include "../ui/timer_mode.h"
 #include "../ui/quick_reference.h"
+#include "../ui/color_picker.h"
+#include "../ui/color_board.h"
+#include "../ui/web_search.h"
 #include "radial_menu.h"
 #include "yokipet/audio.h"
 #include "yokipet/file.h"
@@ -53,15 +60,10 @@ static bool initialize(YokiPetApp *app, int argc, char **argv, YokiPetError *err
     if (loaded != YOKIPET_OK)
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Session ignored: %s", error->message);
     *error = (YokiPetError){0};
-    loaded = yokipet_schedule_load(app->schedule_path, &app->schedule, error);
-    if (loaded != YOKIPET_OK)
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Schedule ignored: %s", error->message);
-    *error = (YokiPetError){0};
+    yokipet_studio_load(app, YOKIPET_STORE_SCHEDULE);
     if (!yokipet_path_join(app->alarms_path, sizeof(app->alarms_path), app->data_root, "alarms.json"))
         return false;
-    if (yokipet_alarms_load(app->alarms_path, &app->alarms, error) != YOKIPET_OK)
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Alarms ignored: %s", error->message);
-    *error = (YokiPetError){0};
+    yokipet_studio_load(app, YOKIPET_STORE_ALARMS);
     yokipet_config_store_initialize(app);
     if (app->smoke_language >= 0)
         app->config.app.language = (YokiPetLanguage)app->smoke_language;
@@ -145,7 +147,7 @@ static bool initialize(YokiPetApp *app, int argc, char **argv, YokiPetError *err
         yokipet_preferences_adjust_model(app, app->config.current_model);
     }
     if (app->smoke_studio && app->studio)
-        yokipet_preferences_show(app->studio);
+        yokipet_preferences_show_page(app->studio, app->smoke_preference_page == 1 ? 1 : 0);
     if (app->smoke_schedule_add && app->studio)
         yokipet_preferences_show_schedule_add(app->studio);
     if (app->smoke_radial) yokipet_radial_menu_show(app);
@@ -160,6 +162,12 @@ static bool initialize(YokiPetApp *app, int argc, char **argv, YokiPetError *err
 }
 
 static void handle_event(YokiPetApp *app, const SDL_Event *event) {
+#ifdef _WIN32
+    if (yokipet_hotkeys_event(app, event)) return;
+#endif
+    if (yokipet_color_event(app, event)) return;
+    if (yokipet_web_event(app, event)) return;
+    if (yokipet_color_board_event(app, event)) return;
     if (yokipet_reference_event(app, event)) return;
     if (yokipet_reminder_event(app, event)) return;
     if (yokipet_preferences_event(app->preferences, event)) return;
@@ -168,7 +176,8 @@ static void handle_event(YokiPetApp *app, const SDL_Event *event) {
 }
 
 void yokipet_app_drain_input(YokiPetApp *app, bool allow_shortcuts) {
-    bool shortcuts = allow_shortcuts &&
+    bool shortcuts = allow_shortcuts && !yokipet_color_active(app) &&
+        !yokipet_color_board_focused(app) && !yokipet_web_focused(app) &&
         !yokipet_preferences_shortcuts_blocked(app->preferences) &&
         !yokipet_preferences_has_focus(app->studio) && app->timer_bar.selected < 0;
     YokiPetInputEvent event;
@@ -206,6 +215,9 @@ static void take_instance_wake(YokiPetApp *app) {
 
 static void loop(YokiPetApp *app) {
     while (app->running) {
+#ifdef _WIN32
+        yokipet_hotkeys_sync(app);
+#endif
         int wait_ms = yokipet_window_wait_timeout(app, SDL_GetTicksNS());
         yokipet_preferences_input_begin(app->preferences);
         yokipet_preferences_input_begin(app->studio);
@@ -237,6 +249,9 @@ static void loop(YokiPetApp *app) {
         yokipet_alarms_tick(app);
         yokipet_timer_mode_update(app);
         yokipet_reference_render(app);
+        yokipet_color_update(app);
+        yokipet_color_board_update(app);
+        yokipet_web_update(app);
         yokipet_preferences_render(app->preferences);
         yokipet_preferences_render(app->studio);
         if (app->config.window.visible && !app->window_minimized && app->dirty)
@@ -253,6 +268,12 @@ static void shutdown(YokiPetApp *app) {
     yokipet_update_close();
 #endif
     yokipet_config_store_flush(app);
+#ifdef _WIN32
+    yokipet_hotkeys_close();
+#endif
+    yokipet_color_close(app);
+    yokipet_web_shutdown(app);
+    yokipet_color_board_shutdown(app);
     yokipet_reference_shutdown(app);
     yokipet_timer_mode_exit(app);
     yokipet_reminder_close(app);

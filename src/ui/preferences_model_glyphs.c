@@ -9,20 +9,35 @@ static bool glyph_covered(const uint32_t *ranges, size_t used, uint32_t rune) {
     return false;
 }
 
+static uint32_t next_missing(const uint32_t *ranges, size_t used, const char **cursor) {
+    while (*cursor && **cursor) {
+        nk_rune rune = 0;
+        int decoded = nk_utf_decode(*cursor, &rune, (int)strlen(*cursor));
+        *cursor += decoded > 0 ? decoded : 1;
+        if (decoded > 0 && rune > 0x7e && !glyph_covered(ranges, used, rune)) return rune;
+    }
+    return 0;
+}
+
 static void add_text(uint32_t *ranges, size_t capacity,
     size_t *used, const char *text) {
-    const char *cursor = text;
-    while (cursor && *cursor) {
-        nk_rune rune = 0;
-        int decoded = nk_utf_decode(cursor, &rune, (int)strlen(cursor));
-        if (decoded <= 0) { cursor++; continue; }
-        cursor += decoded;
-        if (rune <= 0x7e || glyph_covered(ranges, *used, rune)) continue;
-        if (*used + 2 >= capacity) return;
+    uint32_t rune;
+    while (*used + 2 < capacity && (rune = next_missing(ranges, *used, &text)) != 0) {
         ranges[(*used)++] = rune;
         ranges[(*used)++] = rune;
         ranges[*used] = 0;
     }
+}
+
+bool yokipet_preferences_text_glyphs(uint32_t *ranges, size_t capacity,
+    const char *text, bool check_only) {
+    size_t used = 0;
+    while (used < capacity && ranges[used]) ++used;
+    if (used >= capacity || (used & 1)) return false;
+    if (check_only) return next_missing(ranges, used, &text) != 0;
+    size_t before = used;
+    add_text(ranges, capacity, &used, text);
+    return used != before;
 }
 
 void yokipet_preferences_model_glyphs(const YokiPetApp *app,

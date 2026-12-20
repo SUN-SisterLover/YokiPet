@@ -46,12 +46,12 @@ typedef struct YokiPetRadialMenu {
     SDL_Window *overlay;
     SDL_GLContext overlay_context;
     unsigned int program;
+    int shape_uniform;
     unsigned int vao;
     unsigned int vbo;
     unsigned int petal, tile;
     unsigned int shadow;
     unsigned int icons;
-    unsigned int glow;
     unsigned int labels;
     int icon_cells;
     float petal_ratio_x;

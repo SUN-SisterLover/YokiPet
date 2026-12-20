@@ -44,7 +44,7 @@ static NSMenuItem *add_item(NSMenu *menu, YokiPetMenuTarget *target,
 }
 
 static void add_scale_menu(NSMenu *menu, YokiPetMenuTarget *target,
-    const char *label, const char *hint_label, bool opacity) {
+    const char *label, bool opacity) {
     NSMenuItem *root = [[NSMenuItem alloc] initWithTitle:text(label)
         action:nil keyEquivalent:@""];
     NSMenu *submenu = [[NSMenu alloc] initWithTitle:text(label)];
@@ -57,9 +57,6 @@ static void add_scale_menu(NSMenu *menu, YokiPetMenuTarget *target,
         NSInteger tag = opacity ? YOKIPET_MENU_OPACITY_10 + i : YOKIPET_MENU_SCALE_50 + i;
         add_item(submenu, target, title, tag, false);
     }
-    NSMenuItem *hint = [[NSMenuItem alloc] initWithTitle:text(hint_label)
-        action:nil keyEquivalent:@""];
-    [hint setEnabled:NO]; [submenu addItem:hint]; [hint release];
     [root setSubmenu:submenu]; [menu addItem:root];
     [submenu release]; [root release];
 }
@@ -92,8 +89,8 @@ YokiPetMenuAction yokipet_macos_context_menu(YokiPetPlatform *platform,
         labels->pass_through_checked);
     add_item(menu, target, labels->always_on_top, YOKIPET_MENU_ALWAYS_ON_TOP,
         labels->always_on_top_checked);
-    add_scale_menu(menu, target, labels->window_size, labels->wheel_size_hint, false);
-    add_scale_menu(menu, target, labels->opacity, labels->wheel_opacity_hint, true);
+    add_scale_menu(menu, target, labels->window_size, false);
+    add_scale_menu(menu, target, labels->opacity, true);
     add_named_menu(menu, target, labels->motion, labels->motion_names,
         labels->motion_count, YOKIPET_MENU_MOTION_FIRST, (size_t)-1);
     add_named_menu(menu, target, labels->expression, labels->expression_names,

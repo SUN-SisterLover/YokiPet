@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(YokiPet VERSION 0.1.6 DESCRIPTION "YokiPet PNG desktop pet" LANGUAGES C)
+project(YokiPet VERSION 0.1.7 DESCRIPTION "YokiPet PNG desktop pet" LANGUAGES C)
 add_compile_definitions(YOKIPET_VERSION="${PROJECT_VERSION}")
 include(FetchContent)
 include(CTest)
@@ -34,8 +34,13 @@ add_library(yokipet_core STATIC
   src/core/input_state.c src/core/mouse_tracking.c
   src/core/sha256.c src/core/utf8.c src/core/model_catalog.c
   src/core/path.c src/core/path_io.c src/core/json.c src/core/shortcut.c
+  src/core/palette.c src/core/palette_store.c src/core/palette_extract.c
+  src/core/color_harmony.c src/core/web_search.c src/core/web_book.c
   src/core/schedule.c src/core/alarm.c)
 target_include_directories(yokipet_core PUBLIC include)
+if(UNIX AND NOT APPLE)
+  target_link_libraries(yokipet_core PUBLIC m)
+endif()
 target_link_libraries(yokipet_core PUBLIC yyjson PRIVATE yokipet_warnings)
 if(WIN32)
   target_sources(yokipet_core PRIVATE src/core/windows_utf8.c)
@@ -73,8 +78,19 @@ add_library(yokipet_runtime STATIC
   src/ui/preferences_model.c src/ui/preferences_model_cover.c
   src/ui/preferences_model_glyphs.c src/ui/preferences_pages.c
   src/ui/preferences_theme.c src/ui/preferences_shortcuts.c
-  src/ui/alarm_panel.c src/ui/alarm_popup.c src/ui/timer_mode.c src/ui/quick_reference.c src/ui/reference_snip.c src/runtime/alarms.c
+  src/ui/alarm_panel.c src/ui/alarm_popup.c src/ui/timer_mode.c src/ui/quick_reference.c src/ui/reference_snip.c src/ui/color_picker.c
+  src/ui/web_search.c src/ui/web_search_input.c src/ui/web_search_actions.c
+  src/ui/web_search_capture.c src/ui/web_search_icons.c src/ui/web_search_panels.c
+  src/ui/web_search_view.c src/ui/web_search_text.c
+  src/ui/color_board.c src/ui/color_board_input.c src/ui/color_board_art.c
+  src/ui/color_board_image.c src/ui/color_board_pad.c
+  src/ui/color_board_motion.c src/ui/color_board_grid.c
+  src/ui/color_board_mixer.c src/ui/color_board_tones.c
+  src/ui/color_board_selection.c src/ui/color_board_lens.c src/ui/color_magnifier.c
+  src/ui/color_board_view.c src/ui/color_board_widgets.c src/ui/color_board_pages.c
+  src/runtime/alarms.c src/runtime/studio_store.c
   src/ui/preferences_sound.c src/ui/preferences_schedule.c src/ui/schedule_text.c
+  src/ui/studio_ui.c src/ui/studio_calendar.c
   src/ui/preferences_shortcut_clear.c src/ui/preferences_smoke.c
   src/ui/preferences_widgets.c src/ui/preferences_controls.c
   src/ui/preferences_combo.c src/ui/preferences_toggle.c)
@@ -105,9 +121,14 @@ if(WIN32)
     src/platform/windows_direct_input.c src/platform/windows_input.c
     src/platform/windows_popup.c src/platform/windows_layered.c
     src/platform/windows_tray.c src/platform/windows_assets.c
-    src/platform/windows_keys.c)
+    src/ui/color_board_sync.c
+    src/platform/windows_web_browser.c src/platform/windows_web_voice.c
+    src/platform/windows_color_sync.c src/platform/windows_csp.c src/platform/windows_csp_color.c src/platform/windows_csp_pair.c
+    src/platform/windows_paint_menus.c src/platform/windows_photoshop.c src/platform/windows_reference_hotkeys.c src/platform/windows_keys.c)
   target_link_libraries(yokipet_runtime PRIVATE
-    dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
+    dinput8 dxguid dwmapi ole32 oleaut32 shell32 user32 uuid windowscodecs
+    sapi advapi32 shlwapi
+    yokipet_quirc bcrypt iphlpapi ws2_32)
 elseif(APPLE)
   enable_language(OBJC)
   target_sources(yokipet_runtime PRIVATE src/platform/macos.m
@@ -164,6 +185,7 @@ if(WIN32)
     DEPENDS ${YOKIPET_ASSET_INPUTS} yokipet_asset_packer VERBATIM)
   add_custom_target(yokipet_asset_pack DEPENDS "${YOKIPET_ASSET_PACK}")
   file(TO_CMAKE_PATH "${YOKIPET_ASSET_PACK}" YOKIPET_ASSET_PACK_RC)
+  file(TO_CMAKE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md" YOKIPET_NOTICES_RC)
   file(TO_CMAKE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/icon.ico" YOKIPET_ICON_RC)
   set(YOKIPET_WINDOWS_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/windows.manifest")
   if(MSVC)
@@ -180,7 +202,7 @@ if(WIN32)
   configure_file(cmake/windows_resources.rc.in
     "${CMAKE_CURRENT_BINARY_DIR}/windows_resources.rc" @ONLY)
   set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/windows_resources.rc"
-    APPEND PROPERTY OBJECT_DEPENDS "${YOKIPET_ASSET_PACK}" "${YOKIPET_ICON_RC}")
+    APPEND PROPERTY OBJECT_DEPENDS "${YOKIPET_ASSET_PACK}" "${YOKIPET_ICON_RC}" "${YOKIPET_NOTICES_RC}")
   target_sources(YokiPet PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/windows_resources.rc")
   add_dependencies(YokiPet yokipet_asset_pack)
   set_target_properties(YokiPet PROPERTIES WIN32_EXECUTABLE TRUE)
@@ -243,7 +265,42 @@ if(BUILD_TESTING)
   target_link_libraries(yokipet_schedule_ui_tests PRIVATE yokipet_runtime
     yokipet_warnings)
   add_test(NAME schedule-ui COMMAND yokipet_schedule_ui_tests)
+  add_executable(yokipet_palette_tests tests/test_palette.c tests/test_palette_visual.c)
+  target_include_directories(yokipet_palette_tests PRIVATE src/ui src/runtime)
+  target_include_directories(yokipet_palette_tests SYSTEM PRIVATE
+    ${YOKIPET_STB_INCLUDE_DIR} ${YOKIPET_NUKLEAR_INCLUDE_DIR})
+  target_link_libraries(yokipet_palette_tests PRIVATE yokipet_runtime yokipet_warnings)
+  target_compile_definitions(yokipet_palette_tests PRIVATE
+    YOKIPET_TEST_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/resources/assets")
+  add_test(NAME palette COMMAND yokipet_palette_tests)
+  add_executable(yokipet_web_tests tests/test_web_search.c tests/test_web_view.c)
+  target_include_directories(yokipet_web_tests PRIVATE src/ui src/runtime src/platform)
+  target_include_directories(yokipet_web_tests SYSTEM PRIVATE
+    ${YOKIPET_STB_INCLUDE_DIR} ${YOKIPET_NUKLEAR_INCLUDE_DIR})
+  target_link_libraries(yokipet_web_tests PRIVATE yokipet_runtime yokipet_warnings)
+  target_compile_definitions(yokipet_web_tests PRIVATE
+    YOKIPET_TEST_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/resources/assets")
+  add_test(NAME web-search COMMAND yokipet_web_tests)
+  if(NOT APPLE)
+    add_executable(yokipet_color_tests tests/test_color_picker.c tests/test_reference_visual.c
+      tests/test_floating_visual.c)
+    target_include_directories(yokipet_color_tests SYSTEM PRIVATE
+      ${YOKIPET_STB_INCLUDE_DIR} ${YOKIPET_NUKLEAR_INCLUDE_DIR})
+    target_include_directories(yokipet_color_tests PRIVATE src/ui src/runtime)
+    target_link_libraries(yokipet_color_tests PRIVATE yokipet_runtime yokipet_warnings)
+    target_compile_definitions(yokipet_color_tests PRIVATE
+      YOKIPET_TEST_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/resources/assets")
+    add_test(NAME color-picker COMMAND yokipet_color_tests)
+  endif()
   if(WIN32)
+    target_sources(yokipet_schedule_ui_tests PRIVATE tests/test_studio_visual.c)
+    target_compile_definitions(yokipet_schedule_ui_tests PRIVATE
+      YOKIPET_TEST_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/resources/assets")
+    add_executable(yokipet_color_sync_tests tests/test_color_sync.c)
+    target_include_directories(yokipet_color_sync_tests PRIVATE src/platform)
+    target_link_libraries(yokipet_color_sync_tests PRIVATE yokipet_runtime yokipet_warnings ws2_32)
+    add_test(NAME color-sync COMMAND yokipet_color_sync_tests)
+    set_tests_properties(color-sync PROPERTIES TIMEOUT 35)
     add_executable(yokipet_windows_capture_tests tests/test_windows_capture.c)
     target_include_directories(yokipet_windows_capture_tests PRIVATE src/platform)
     target_link_libraries(yokipet_windows_capture_tests PRIVATE

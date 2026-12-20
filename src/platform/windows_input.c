@@ -2,6 +2,7 @@
 #include "windows_keys.h"
 
 #ifdef _WIN32
+#include "windows_reference_hotkeys.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,6 +55,8 @@ static void emit_key(bool down, const char *name, void *userdata) {
 
 static LRESULT CALLBACK keyboard_hook(int code, WPARAM message, LPARAM data) {
     WindowsInputState *state = global_state;
+    if (code == HC_ACTION && state && yokipet_hotkey_claim_key(
+        ((const KBDLLHOOKSTRUCT *)data)->vkCode, message)) return 1;
     if (code == HC_ACTION && state) yokipet_windows_keyboard_event(
         &state->keyboard_state, (const KBDLLHOOKSTRUCT *)data, message,
         &state->test_drop_key_up, emit_key, NULL);

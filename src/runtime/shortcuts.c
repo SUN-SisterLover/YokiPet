@@ -5,36 +5,53 @@
 #include <stdio.h>
 #include <string.h>
 
-static void visible(YokiPetApp *app) {
-    yokipet_window_set_visible(app, !app->config.window.visible);
+#ifdef _WIN32
+#include "../platform/windows_reference_hotkeys.h"
+#endif
+
+static bool desktop_match(YokiPetApp *app, const YokiPetInputEvent *event,
+    YokiPetDesktopShortcut action, const char *binding) {
+    if (!yokipet_shortcut_matches(&app->shortcut_state, event, binding)) return false;
+#ifdef _WIN32
+    return app->smoke || yokipet_hotkeys_desktop_allowed(action);
+#else
+    (void)action;
+    return true;
+#endif
 }
 
-void yokipet_app_shortcuts(YokiPetApp *app, const YokiPetInputEvent *event) {
-    if (!app || event->kind == YOKIPET_INPUT_GAMEPAD_BUTTON ||
-        event->kind == YOKIPET_INPUT_GAMEPAD_AXIS) return;
-    if (!yokipet_shortcut_update(&app->shortcut_state, event)) return;
-    YokiPetShortcutOptions *shortcuts = &app->config.shortcuts;
-    if (yokipet_shortcut_matches(&app->shortcut_state, event, shortcuts->visible_cat)) {
-        visible(app);
-    } else if (yokipet_shortcut_matches(&app->shortcut_state, event,
-        shortcuts->visible_preferences)) {
+void yokipet_desktop_action(YokiPetApp *app, YokiPetDesktopShortcut action) {
+    if (action == YOKIPET_KEY_VISIBLE) {
+        yokipet_window_set_visible(app, !app->config.window.visible);
+    } else if (action == YOKIPET_KEY_SETTINGS) {
         yokipet_preferences_visible(app->preferences) ?
             yokipet_preferences_close(app->preferences) :
             yokipet_preferences_show(app->preferences);
-    } else if (yokipet_shortcut_matches(&app->shortcut_state, event,
-        shortcuts->mirror)) {
+    } else if (action == YOKIPET_KEY_MIRROR) {
         app->config.model.mirror = !app->config.model.mirror;
         app->dirty = true;
         yokipet_preferences_invalidate(app->preferences);
-    } else if (yokipet_shortcut_matches(&app->shortcut_state, event,
-        shortcuts->pass_through)) {
+    } else if (action == YOKIPET_KEY_PASSTHROUGH) {
         app->config.window.pass_through = !app->config.window.pass_through;
         yokipet_window_mark_hit_dirty(app);
         yokipet_window_sync_click_through(app);
         yokipet_preferences_invalidate(app->preferences);
-    } else if (yokipet_shortcut_matches(&app->shortcut_state, event,
-        shortcuts->always_on_top)) {
+    } else if (action == YOKIPET_KEY_TOP) {
         yokipet_window_menu_action(app, YOKIPET_MENU_ALWAYS_ON_TOP);
+    }
+}
+
+void yokipet_app_shortcuts(YokiPetApp *app, const YokiPetInputEvent *event) {
+    if (!app || event->kind == YOKIPET_INPUT_GAMEPAD_BUTTON ||
+        event->kind == YOKIPET_INPUT_GAMEPAD_AXIS ||
+        !yokipet_shortcut_update(&app->shortcut_state, event)) return;
+    YokiPetShortcutOptions *s = &app->config.shortcuts;
+    const char *bindings[] = {s->visible_cat, s->visible_preferences, s->mirror,
+        s->pass_through, s->always_on_top};
+    for (int i = 0; i < YOKIPET_DESKTOP_KEY_COUNT; ++i) {
+        if (!desktop_match(app, event, i, bindings[i])) continue;
+        yokipet_desktop_action(app, i);
+        break;
     }
 }
 

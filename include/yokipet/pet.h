@@ -9,8 +9,10 @@
 
 typedef struct YokiPetTimerBar {
     bool visible;
+    bool linked;
     int parts[3]; /* hours, minutes, seconds */
     int selected; /* -1 when not editing */
+    bool dark;
 } YokiPetTimerBar;
 
 typedef struct YokiPetPet {
@@ -21,6 +23,7 @@ typedef struct YokiPetPet {
     unsigned int texture;
     unsigned int timer_program;
     int timer_digits_uniform, timer_running_uniform, timer_selected_uniform;
+    int timer_linked_uniform, timer_dark_uniform;
     bool timer_shader_failed;
     SDL_FRect timer_bounds; /* top-left origin, normalized to the pet viewport */
     int width;

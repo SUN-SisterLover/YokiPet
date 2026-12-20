@@ -6,6 +6,12 @@
 #include <string.h>
 
 const char *const yokipet_reference_action_ids[YOKIPET_REF_ACTION_COUNT] = {
+    [YOKIPET_REF_UNDO] = "undo",
+    [YOKIPET_REF_SNIP] = "snip",
+    [YOKIPET_REF_PAN_UP] = "panUp",
+    [YOKIPET_REF_PAN_DOWN] = "panDown",
+    [YOKIPET_REF_PAN_LEFT] = "panLeft",
+    [YOKIPET_REF_PAN_RIGHT] = "panRight",
     [YOKIPET_REF_ZOOM_OUT] = "zoomOut",
     [YOKIPET_REF_ZOOM_IN] = "zoomIn",
     [YOKIPET_REF_ROTATE] = "rotate",
@@ -31,7 +37,8 @@ bool yokipet_config_shortcut_conflicts(const YokiPetConfig *config,
     if (!config || !shortcut || !shortcut[0]) return false;
     const char *global[] = {config->shortcuts.visible_cat,
         config->shortcuts.visible_preferences, config->shortcuts.mirror,
-        config->shortcuts.pass_through, config->shortcuts.always_on_top};
+        config->shortcuts.pass_through, config->shortcuts.always_on_top,
+        config->shortcuts.reference_switch};
     for (size_t i = 0; i < sizeof(global) / sizeof(global[0]); ++i)
         if (global[i] != exclude && shortcut_equal(global[i], shortcut)) return true;
     for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
@@ -42,9 +49,13 @@ bool yokipet_config_shortcut_conflicts(const YokiPetConfig *config,
 }
 
 static void validate_shortcuts(YokiPetConfig *config) {
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i)
+        if (shortcut_equal(config->shortcuts.reference[i], config->shortcuts.reference_switch))
+            config->shortcuts.reference_switch[0] = 0;
     char *global[] = {config->shortcuts.visible_cat,
         config->shortcuts.visible_preferences, config->shortcuts.mirror,
-        config->shortcuts.pass_through, config->shortcuts.always_on_top};
+        config->shortcuts.pass_through, config->shortcuts.always_on_top,
+        config->shortcuts.reference_switch};
     for (size_t i = 0; i < sizeof(global) / sizeof(global[0]); ++i) {
         global[i][YOKIPET_SHORTCUT_CAP - 1] = '\0';
         for (size_t j = 0; j < i; ++j)
@@ -96,6 +107,13 @@ void yokipet_config_remove_adjustment(YokiPetConfig *config, const char *id) {
 void yokipet_config_defaults(YokiPetConfig *config) {
     if (!config) return;
     memset(config, 0, sizeof(*config));
+    memcpy(config->shortcuts.reference_switch, "Control+Alt+F9", sizeof("Control+Alt+F9"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_UNDO], "Control+Z", sizeof("Control+Z"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_SNIP], "Control+Shift+S", sizeof("Control+Shift+S"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_PAN_UP], "ArrowUp", sizeof("ArrowUp"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_PAN_DOWN], "ArrowDown", sizeof("ArrowDown"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_PAN_LEFT], "ArrowLeft", sizeof("ArrowLeft"));
+    memcpy(config->shortcuts.reference[YOKIPET_REF_PAN_RIGHT], "ArrowRight", sizeof("ArrowRight"));
     memcpy(config->shortcuts.reference[YOKIPET_REF_ZOOM_OUT], "Control+-", sizeof("Control+-"));
     memcpy(config->shortcuts.reference[YOKIPET_REF_ZOOM_IN], "Control+=", sizeof("Control+="));
     memcpy(config->shortcuts.reference[YOKIPET_REF_ROTATE], "R", sizeof("R"));
@@ -113,7 +131,7 @@ void yokipet_config_defaults(YokiPetConfig *config) {
     config->window.width = YOKIPET_PET_BASE_SIZE;
     config->window.height = YOKIPET_PET_BASE_SIZE;
     config->app.tray_visible = true;
-    config->app.theme = YOKIPET_THEME_AUTO;
+    config->app.theme = YOKIPET_THEME_LIGHT;
     config->app.language = YOKIPET_LANG_ZH_CN;
     memcpy(config->current_model, "standard", sizeof("standard"));
 }

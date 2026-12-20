@@ -151,14 +151,40 @@ static size_t build_ranges(uint32_t *points, size_t count,
         "\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4"
         "\xD0\xA0\xD1\x83\xD1\x81\xD1\x81\xD0\xBA\xD0\xB8\xD0\xB9";
     while (*builtins) add_point(points, &count, decode_utf8(&builtins));
+    /* UI format strings use these even when no translation contains them. */
+    add_point(points, &count, 0x00b0); /* Hue degrees */
+    add_point(points, &count, 0x00b7); /* Count and metadata separator */
     qsort(points, count, sizeof(points[0]), compare_point);
     ranges[0] = 0x20; ranges[1] = 0x7e;
-    size_t i = 0;
-    while (i < count && points[i] <= 0x7e) i++;
-    while (i < count && written + 2 < capacity) {
+    /* Preserve exact runs whenever they fit. If a multilingual atlas runs out
+       of range pairs, bridge the smallest gaps first instead of silently
+       cutting off the last language. Never span a large Unicode block. */
+    size_t slots = (capacity - 3) / 2, runs = count ? 1 : 0;
+    size_t gaps[9] = {0};
+    for (size_t i = 1; i < count; ++i) {
+        uint32_t gap = points[i] - points[i - 1] - 1;
+        if (gap) ++runs;
+        if (gap < sizeof(gaps) / sizeof(gaps[0])) ++gaps[gap];
+    }
+    size_t needed = runs > slots ? runs - slots : 0;
+    for (size_t i = 1; i < sizeof(gaps) / sizeof(gaps[0]); ++i) {
+        if (gaps[i] > needed) gaps[i] = needed;
+        needed -= gaps[i];
+    }
+    if (needed) {
+        ranges[2] = 0;
+        return 0;
+    }
+    for (size_t i = 0; i < count;) {
         uint32_t first = points[i], last = first;
-        while (++i < count && points[i] <= last + 1)
-            if (points[i] > last) last = points[i];
+        while (++i < count) {
+            uint32_t gap = points[i] - last - 1;
+            if (gap) {
+                if (gap >= sizeof(gaps) / sizeof(gaps[0]) || !gaps[gap]) break;
+                --gaps[gap];
+            }
+            last = points[i];
+        }
         ranges[written++] = first;
         ranges[written++] = last;
     }
@@ -171,6 +197,16 @@ size_t yokipet_i18n_glyph_ranges(const YokiPetI18n *value, uint32_t *ranges,
     if (!value || !ranges || capacity < 3) return 0;
     uint32_t points[4096]; size_t count = 0;
     collect_value(yyjson_doc_get_root(value->active), points, &count);
+    return build_ranges(points, count, ranges, capacity);
+}
+
+size_t yokipet_i18n_current_section_glyph_ranges(const YokiPetI18n *value,
+    const char *section, uint32_t *ranges, size_t capacity) {
+    if (!value || !section || !ranges || capacity < 3) return 0;
+    uint32_t points[4096]; size_t count = 0;
+    collect_value(yyjson_obj_get(yyjson_doc_get_root(value->active), section), points, &count);
+    if (value->active != value->fallback)
+        collect_value(yyjson_obj_get(yyjson_doc_get_root(value->fallback), section), points, &count);
     return build_ranges(points, count, ranges, capacity);
 }
 

@@ -1,5 +1,7 @@
 #include "yokipet/platform.h"
 #include "macos_internal.h"
+#include "../ui/color_picker.h"
+#include "../ui/color_board.h"
 
 #ifdef __APPLE__
 #import <Cocoa/Cocoa.h>
@@ -10,6 +12,37 @@
 #include <string.h>
 #include <sys/file.h>
 #include <unistd.h>
+
+/* Use the macOS screen sampler so consent and Retina coordinates stay native. */
+static NSColorSampler *screen_sampler;
+static YokiPetApp *sampler_app;
+
+void yokipet_color_pick_start(YokiPetApp *app) {
+    if (@available(macOS 10.15, *)) {
+        sampler_app = app;
+        screen_sampler = [[NSColorSampler alloc] init];
+        [screen_sampler showSamplerWithSelectionHandler:^(NSColor *picked) {
+            NSColor *rgb = [picked colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            if (rgb) {
+                char hex[7];
+                SDL_snprintf(hex, sizeof(hex), "%02X%02X%02X",
+                    (unsigned)SDL_round(rgb.redComponent * 255),
+                    (unsigned)SDL_round(rgb.greenComponent * 255),
+                    (unsigned)SDL_round(rgb.blueComponent * 255));
+                if (sampler_app && SDL_SetClipboardText(hex))
+                    yokipet_color_board_picked(sampler_app, hex);
+            }
+            [screen_sampler release];
+            screen_sampler = nil;
+            sampler_app = NULL;
+        }];
+    }
+}
+
+bool yokipet_color_active(const YokiPetApp *app) { (void)app; return screen_sampler != nil; }
+bool yokipet_color_event(YokiPetApp *app, const SDL_Event *event) { (void)app; (void)event; return false; }
+void yokipet_color_update(YokiPetApp *app) { (void)app; }
+void yokipet_color_close(YokiPetApp *app) { if (sampler_app == app) sampler_app = NULL; }
 
 static int instance_lock = -1;
 static YokiPetPlatform *active_platform;

@@ -6,6 +6,15 @@
 #include "nuklear_config.h"
 #include <stdint.h>
 
+/* An animated layer uses the enclosing clip; keep this handle alive through
+   yokipet_ui_render. The translation never modifies layout or input. */
+typedef struct YokiPetUISlide {
+    unsigned int first;
+    float dx;
+} YokiPetUISlide;
+void yokipet_ui_slide_begin(struct nk_command_buffer *canvas, YokiPetUISlide *slide, float dx);
+void yokipet_ui_slide_end(struct nk_command_buffer *canvas, YokiPetUISlide *slide);
+
 typedef enum YokiPetUICursor {
     YOKIPET_UI_CURSOR_DEFAULT,
     YOKIPET_UI_CURSOR_POINTER,
@@ -30,6 +39,9 @@ typedef struct YokiPetUIBackend {
     GLuint vbo;
     GLuint ebo;
     GLuint font_texture;
+    /* The sidebar avatar is converted after the immediate-mode layout returns. */
+    GLuint avatar_texture;
+    float avatar_angle;
     GLuint resize_cache_texture;
     int resize_cache_width;
     int resize_cache_height;
@@ -51,6 +63,8 @@ typedef struct YokiPetUIBackend {
     size_t element_capacity;
     size_t last_vertex_bytes;
     size_t last_element_bytes;
+    /* GL object names and paint lifetimes belong to one window. */
+    struct YokiPetUIPaintTexture *paint_cache;
     uint64_t paint_frame_marker;
     unsigned last_draw_commands;
     unsigned last_draw_elements;

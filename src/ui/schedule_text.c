@@ -85,7 +85,8 @@ bool yokipet_schedule_font_load(YokiPetScheduleFont *font) {
     if (font->ready) return true;
     if (font->failed) return false;
     char path[YOKIPET_PATH_CAP];
-    const char *found = yokipet_ui_system_font(path, sizeof(path), true);
+    const char *found = font->prefer_korean ? yokipet_ui_system_korean_font(path, sizeof(path)) : NULL;
+    if (!found) found = yokipet_ui_system_font(path, sizeof(path), true);
     if (!found) {
         font->failed = true;
         return false;
@@ -311,10 +312,11 @@ void yokipet_schedule_text_fit(YokiPetScheduleFont *font, const char *text,
     while (*cursor && decode(&cursor, &codepoint)) {
         YokiPetScheduleGlyph *glyph = glyph_for(font, codepoint);
         if (!glyph) continue;
-        if (total + glyph->advance > limit) break;
-        total += glyph->advance;
+        float advance = glyph->advance * (size / SCHEDULE_FONT_SIZE);
+        if (total + advance > limit) break;
+        total += advance;
         size_t length = (size_t)(cursor - text) - used;
-        if (used + length + sizeof(ellipsis) >= capacity) break;
+        if (used + length + sizeof(ellipsis) > capacity) break;
         memcpy(output + used, text + used, length);
         used += length;
         output[used] = '\0';

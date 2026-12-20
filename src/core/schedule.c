@@ -157,9 +157,48 @@ int yokipet_schedule_add_option(YokiPetSchedule *schedule, bool category,
     return YOKIPET_SCHEDULE_DEFAULT_OPTION_COUNT + (int)(*count - 1);
 }
 
-static void apply_draft(YokiPetSchedule *schedule, YokiPetScheduleEntry *entry,
+int yokipet_schedule_span(const YokiPetScheduleEntry *entry) {
+    return entry->unscheduled ? entry->span_days : entry->end_day - entry->start_day + 1;
+}
+
+bool yokipet_schedule_set_range(YokiPetScheduleEntry *entry, int first, int last) {
+    if (!entry || first < 0 || last < first ||
+        last > yokipet_schedule_days_from_civil(2999, 12, 31)) return false;
+    entry->unscheduled = false;
+    entry->span_days = 0;
+    entry->start_day = first;
+    entry->end_day = last;
+    return true;
+}
+
+void yokipet_schedule_unplan(YokiPetScheduleEntry *entry) {
+    if (!entry || entry->unscheduled) return;
+    entry->span_days = yokipet_schedule_span(entry);
+    entry->start_day = entry->end_day = 0;
+    entry->unscheduled = true;
+}
+
+bool yokipet_schedule_can_track_time(const YokiPetScheduleEntry *entry) {
+    return entry && !entry->unscheduled && entry->progress != 2;
+}
+
+bool yokipet_schedule_remind(const YokiPetScheduleEntry *entry, int today) {
+    return !entry->unscheduled && entry->progress != 2 && entry->start_day <= today;
+}
+
+static bool apply_draft(YokiPetSchedule *schedule, YokiPetScheduleEntry *entry,
     const YokiPetScheduleDraft *draft) {
+    int first = draft->start_day, last = draft->end_day;
+    if (last < first) {
+        int swap = first;
+        first = last;
+        last = swap;
+    }
+    if (first < 0 || last > yokipet_schedule_days_from_civil(2999, 12, 31))
+        return false;
     memset(entry, 0, sizeof(*entry));
+    yokipet_schedule_set_range(entry, first, last);
+    if (draft->unscheduled) yokipet_schedule_unplan(entry);
     copy_title(entry->title, sizeof(entry->title), draft->title);
     copy_title(entry->details, sizeof(entry->details), draft->details);
     for (size_t i = 0; i < draft->image_count &&
@@ -169,13 +208,6 @@ static void apply_draft(YokiPetSchedule *schedule, YokiPetScheduleEntry *entry,
         copy_title(entry->images[entry->image_count],
             sizeof(entry->images[entry->image_count]), draft->images[i]);
         if (entry->images[entry->image_count][0]) entry->image_count++;
-    }
-    entry->start_day = draft->start_day;
-    entry->end_day = draft->end_day;
-    if (entry->end_day < entry->start_day) {
-        int swap = entry->start_day;
-        entry->start_day = entry->end_day;
-        entry->end_day = swap;
     }
     entry->color = draft->color < 0 ? 0 :
         draft->color >= YOKIPET_SCHEDULE_COLOR_COUNT ?
@@ -198,6 +230,7 @@ static void apply_draft(YokiPetSchedule *schedule, YokiPetScheduleEntry *entry,
     entry->progress = draft->progress < 0 ? 0 :
         draft->progress >= YOKIPET_SCHEDULE_PROGRESS_COUNT ?
         YOKIPET_SCHEDULE_PROGRESS_COUNT - 1 : draft->progress;
+    return true;
 }
 
 YokiPetScheduleEntry *yokipet_schedule_find(YokiPetSchedule *schedule,
@@ -212,8 +245,9 @@ bool yokipet_schedule_add(YokiPetSchedule *schedule,
     const YokiPetScheduleDraft *draft) {
     if (!schedule || !draft || !draft->title || !draft->title[0] ||
         schedule->count >= YOKIPET_SCHEDULE_CAP) return false;
-    YokiPetScheduleEntry *entry = &schedule->entries[schedule->count++];
-    apply_draft(schedule, entry, draft);
+    YokiPetScheduleEntry *entry = &schedule->entries[schedule->count];
+    if (!apply_draft(schedule, entry, draft)) return false;
+    ++schedule->count;
     entry->id = schedule->next_id++;
     return true;
 }
@@ -222,7 +256,10 @@ bool yokipet_schedule_update(YokiPetSchedule *schedule, uint32_t id,
     const YokiPetScheduleDraft *draft) {
     YokiPetScheduleEntry *entry = yokipet_schedule_find(schedule, id);
     if (!entry || !draft || !draft->title || !draft->title[0]) return false;
-    apply_draft(schedule, entry, draft);
+    /* The editor never owns the running clock or the previously recorded time. */
+    uint64_t worked_ms = entry->worked_ms;
+    if (!apply_draft(schedule, entry, draft)) return false;
+    entry->worked_ms = worked_ms;
     entry->id = id;
     return true;
 }
@@ -244,43 +281,61 @@ static double get_real(yyjson_val *object, const char *key, double fallback) {
     return yyjson_is_num(value) ? yyjson_get_num(value) : fallback;
 }
 
-static void read_options(yyjson_val *root, const char *key,
+static bool read_options(yyjson_val *root, const char *key,
     YokiPetSchedule *schedule, bool category) {
     yyjson_val *array = yyjson_obj_get(root, key);
-    if (!yyjson_is_arr(array)) return;
+    if (!array) return true;
+    if (!yyjson_is_arr(array)) return false;
     size_t index = 0, count = 0;
     yyjson_val *item;
     yyjson_arr_foreach(array, index, count, item) {
-        if (yyjson_is_str(item))
-            yokipet_schedule_add_option(schedule, category,
-                yyjson_get_str(item));
+        if (!yyjson_is_str(item) || yyjson_get_len(item) >= YOKIPET_SCHEDULE_OPTION_NAME_CAP ||
+            yokipet_schedule_add_option(schedule, category, yyjson_get_str(item)) < 0)
+            return false;
     }
+    return true;
 }
 
 YokiPetResult yokipet_schedule_load(const char *path,
     YokiPetSchedule *schedule, YokiPetError *error) {
     if (!path || !schedule) return YOKIPET_ERROR_ARGUMENT;
     yokipet_schedule_init(schedule);
-    if (!yokipet_path_is_file(path)) return YOKIPET_OK;
+    if (yokipet_path_is_missing(path)) return YOKIPET_OK;
     yyjson_doc *document = yokipet_config_read_document(path,
         SCHEDULE_FORMAT, error);
     if (!document) return YOKIPET_ERROR_FORMAT;
     yyjson_val *root = yyjson_doc_get_root(document);
-    read_options(root, "customSources", schedule, false);
-    read_options(root, "customCategories", schedule, true);
+    if (!read_options(root, "customSources", schedule, false) ||
+        !read_options(root, "customCategories", schedule, true)) goto invalid;
     yyjson_val *entries = yyjson_obj_get(yyjson_doc_get_root(document),
         "entries");
-    if (yyjson_is_arr(entries)) {
+    if (!yyjson_is_arr(entries)) goto invalid;
+    {
         size_t index = 0, count = 0;
         yyjson_val *item;
         yyjson_arr_foreach(entries, index, count, item) {
             const char *title = get_string(item, "title");
             const char *start = get_string(item, "start");
             const char *end = get_string(item, "end");
+            yyjson_val *pending = yyjson_obj_get(item, "unscheduled");
+            yyjson_val *worked = yyjson_obj_get(item, "workedMs");
+            if ((pending && !yyjson_is_bool(pending)) ||
+                (worked && !yyjson_is_uint(worked))) goto invalid;
+            bool unscheduled = yyjson_is_true(pending);
             int start_day = 0, end_day = 0;
-            if (!title || !title[0] ||
-                !yokipet_schedule_parse_date(start, &start_day) ||
-                !yokipet_schedule_parse_date(end, &end_day)) continue;
+            if (unscheduled) {
+                yyjson_val *span = yyjson_obj_get(item, "spanDays");
+                if (span) {
+                    if (!yyjson_is_uint(span) || !yyjson_get_uint(span) ||
+                        yyjson_get_uint(span) > (uint64_t)yokipet_schedule_days_from_civil(2999, 12, 31) + 1)
+                        goto invalid;
+                    end_day = (int)yyjson_get_uint(span) - 1;
+                }
+            } else if (!yokipet_schedule_parse_date(start, &start_day) ||
+                !yokipet_schedule_parse_date(end, &end_day)) goto invalid;
+            if (!title || !title[0] || strlen(title) >= YOKIPET_SCHEDULE_TITLE_CAP ||
+                yyjson_get_len(yyjson_obj_get(item, "details")) >= YOKIPET_SCHEDULE_DETAILS_CAP)
+                goto invalid;
             int palette = get_int(item, "color", 0);
             int usage = get_int(item, "usage", 0);
             bool free = get_bool(item, "free", false);
@@ -292,12 +347,14 @@ YokiPetResult yokipet_schedule_load(const char *path,
             const char *images[YOKIPET_SCHEDULE_IMAGE_CAP];
             size_t image_count = 0;
             yyjson_val *image_array = yyjson_obj_get(item, "images");
-            if (yyjson_is_arr(image_array)) {
+            if (image_array && !yyjson_is_arr(image_array)) goto invalid;
+            if (image_array) {
                 size_t image_index = 0, image_total = 0;
                 yyjson_val *image;
                 yyjson_arr_foreach(image_array, image_index, image_total, image) {
                     if (!yyjson_is_str(image) || image_count >=
-                        YOKIPET_SCHEDULE_IMAGE_CAP) continue;
+                        YOKIPET_SCHEDULE_IMAGE_CAP ||
+                        yyjson_get_len(image) >= YOKIPET_SCHEDULE_IMAGE_PATH_CAP) goto invalid;
                     copy_title(image_storage[image_count], YOKIPET_PATH_CAP,
                         yyjson_get_str(image));
                     if (!image_storage[image_count][0]) continue;
@@ -310,6 +367,7 @@ YokiPetResult yokipet_schedule_load(const char *path,
                 .details = get_string(item, "details"),
                 .images = images,
                 .image_count = image_count,
+                .unscheduled = unscheduled,
                 .start_day = start_day,
                 .end_day = end_day,
                 .color = palette,
@@ -319,10 +377,15 @@ YokiPetResult yokipet_schedule_load(const char *path,
                 .source = source,
                 .category = category,
                 .progress = progress};
-            if (!yokipet_schedule_add(schedule, &draft)) break;
+            if (!yokipet_schedule_add(schedule, &draft)) goto invalid;
+            schedule->entries[schedule->count - 1].worked_ms = yyjson_get_uint(worked);
             yyjson_val *id = yyjson_obj_get(item, "id");
-            if (yyjson_is_uint(id)) {
+            if (id) {
+                if (!yyjson_is_uint(id) || !yyjson_get_uint(id) ||
+                    yyjson_get_uint(id) >= UINT32_MAX) goto invalid;
                 uint32_t value = (uint32_t)yyjson_get_uint(id);
+                for (size_t j = 0; j + 1 < schedule->count; ++j)
+                    if (schedule->entries[j].id == value) goto invalid;
                 schedule->entries[schedule->count - 1].id = value;
                 if (value >= schedule->next_id) schedule->next_id = value + 1;
             }
@@ -330,6 +393,11 @@ YokiPetResult yokipet_schedule_load(const char *path,
     }
     yyjson_doc_free(document);
     return YOKIPET_OK;
+invalid:
+    yyjson_doc_free(document);
+    yokipet_schedule_init(schedule);
+    yokipet_error_set(error, YOKIPET_ERROR_FORMAT, "Invalid schedule or order");
+    return YOKIPET_ERROR_FORMAT;
 }
 
 YokiPetResult yokipet_schedule_save(const char *path,
@@ -355,13 +423,20 @@ YokiPetResult yokipet_schedule_save(const char *path,
     char start[16], end[16];
     for (size_t i = 0; i < schedule->count; ++i) {
         const YokiPetScheduleEntry *entry = &schedule->entries[i];
-        yokipet_schedule_format_date(entry->start_day, start, sizeof(start));
-        yokipet_schedule_format_date(entry->end_day, end, sizeof(end));
         yyjson_mut_val *item = yyjson_mut_arr_add_obj(document, entries);
         yyjson_mut_obj_add_uint(document, item, "id", entry->id);
         yyjson_mut_obj_add_strcpy(document, item, "title", entry->title);
-        yyjson_mut_obj_add_strcpy(document, item, "start", start);
-        yyjson_mut_obj_add_strcpy(document, item, "end", end);
+        if (entry->unscheduled) {
+            yyjson_mut_obj_add_bool(document, item, "unscheduled", true);
+            yyjson_mut_obj_add_int(document, item, "spanDays", entry->span_days);
+        } else {
+            yokipet_schedule_format_date(entry->start_day, start, sizeof(start));
+            yokipet_schedule_format_date(entry->end_day, end, sizeof(end));
+            yyjson_mut_obj_add_strcpy(document, item, "start", start);
+            yyjson_mut_obj_add_strcpy(document, item, "end", end);
+        }
+        if (entry->worked_ms)
+            yyjson_mut_obj_add_uint(document, item, "workedMs", entry->worked_ms);
         yyjson_mut_obj_add_int(document, item, "color", entry->color);
         yyjson_mut_obj_add_int(document, item, "usage", entry->usage);
         yyjson_mut_obj_add_bool(document, item, "free", entry->free);

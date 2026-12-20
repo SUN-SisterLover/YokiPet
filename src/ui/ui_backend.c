@@ -1,6 +1,7 @@
 #include "ui_backend.h"
 #include "ui_font_atlas.h"
 #include "ui_paint.h"
+#include "ui_animation.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -12,6 +13,36 @@ typedef struct UIVertex {
     float uv[2];
     nk_byte color[4];
 } UIVertex;
+
+/* Translate only the vertices emitted between these two commands. Both
+   pages stay at native resolution without reading back the framebuffer. */
+static void slide_mark(void *buffer, short x, short y, unsigned short w, unsigned short h, nk_handle data) {
+    (void)x; (void)y; (void)w; (void)h;
+    struct nk_draw_list *list = buffer;
+    YokiPetUISlide *slide = data.ptr;
+    slide->first = list->vertex_count;
+}
+
+static void slide_apply(void *buffer, short x, short y, unsigned short w, unsigned short h, nk_handle data) {
+    (void)x; (void)y; (void)w; (void)h;
+    struct nk_draw_list *list = buffer;
+    YokiPetUISlide *slide = data.ptr;
+    if (list->config.vertex_size != sizeof(UIVertex) ||
+        list->vertex_count > list->vertices->allocated / sizeof(UIVertex)) return;
+    UIVertex *vertices = nk_buffer_memory(list->vertices);
+    for (unsigned int i=slide->first; i<list->vertex_count; ++i)
+        vertices[i].position[0] += slide->dx;
+}
+
+void yokipet_ui_slide_begin(struct nk_command_buffer *canvas, YokiPetUISlide *slide, float dx) {
+    slide->first = (unsigned int)-1;
+    slide->dx = dx;
+    nk_push_custom(canvas,canvas->clip,slide_mark,nk_handle_ptr(slide));
+}
+
+void yokipet_ui_slide_end(struct nk_command_buffer *canvas, YokiPetUISlide *slide) {
+    nk_push_custom(canvas,canvas->clip,slide_apply,nk_handle_ptr(slide));
+}
 
 static const char *vertex_source =
     "#version 330 core\n"
@@ -114,6 +145,7 @@ bool yokipet_ui_init(YokiPetUIBackend *ui, SDL_Window *window,
 
 void yokipet_ui_destroy(YokiPetUIBackend *ui) {
     if (!ui) return;
+    yokipet_ui_animations_reset(&ui->context);
     unregister_backend(ui);
     yokipet_ui_paint_destroy(ui);
     yokipet_ui_resize_cache_destroy(ui);

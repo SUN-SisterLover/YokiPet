@@ -1,5 +1,6 @@
 #include "yokipet/file.h"
 #include "yokipet/image.h"
+#include "yokipet/path.h"
 
 #ifdef _WIN32
 #define COBJMACROS
@@ -114,6 +115,28 @@ YokiPetResult yokipet_image_load(const char *path, YokiPetImage *image,
         return YOKIPET_ERROR_PLATFORM;
     }
     return YOKIPET_OK;
+}
+
+bool yokipet_image_load_preview(const char *path, YokiPetImage *image) {
+    uint64_t bytes = 0;
+    if (!path || !image || !yokipet_path_file_size(path, &bytes) ||
+        !bytes || bytes > 256u * 1024u * 1024u) return false;
+    memset(image, 0, sizeof(*image));
+#ifdef _WIN32
+    if (wic_scaled_image(path, image, YOKIPET_IMAGE_PREVIEW_MAX, YOKIPET_IMAGE_PREVIEW_MAX)) return true;
+#endif
+    FILE *file = yokipet_file_open(path, "rb");
+    if (!file) return false;
+    int w = 0, h = 0, channels = 0;
+    if (stbi_info_from_file(file, &w, &h, &channels) &&
+        w > 0 && h > 0 && w <= 16384 && h <= 16384 && w <= (16 * 1024 * 1024) / h) {
+        rewind(file);
+        image->pixels = stbi_load_from_file(file, &image->width, &image->height,
+            &channels, STBI_rgb_alpha);
+        image->pixels_stbi = image->pixels != NULL;
+    }
+    fclose(file);
+    return image->pixels != NULL;
 }
 
 void yokipet_image_free(YokiPetImage *image) {

@@ -4,6 +4,44 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+bool yokipet_ui_motion_enabled(void) {
+#ifdef _WIN32
+    static uint64_t refresh;
+    static bool enabled = true;
+    uint64_t now = SDL_GetTicksNS();
+    if (now >= refresh) {
+        BOOL animate = TRUE;
+        HIGHCONTRASTW contrast = {0};
+        contrast.cbSize = sizeof(contrast);
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&animate,0);
+        SystemParametersInfoW(SPI_GETHIGHCONTRAST,sizeof(contrast),&contrast,0);
+        enabled = animate && !(contrast.dwFlags & HCF_HIGHCONTRASTON);
+        refresh = now + 1000000000ULL;
+    }
+    return enabled;
+#else
+    return true;
+#endif
+}
+
+/* Movement is purely visual. Never feed the spring back into hit testing. */
+struct nk_rect yokipet_ui_bounce(struct nk_context *context, const char *id,
+    struct nk_rect hit, bool hover) {
+    if (!yokipet_ui_motion_enabled()) return hit;
+    const struct nk_mouse_button *left = &context->input.mouse.buttons[NK_BUTTON_LEFT];
+    bool pressed = hover && left->down && left->clicked_pos.x >= hit.x &&
+        left->clicked_pos.x < hit.x + hit.w && left->clicked_pos.y >= hit.y &&
+        left->clicked_pos.y < hit.y + hit.h;
+    float delta = yokipet_ui_animate_eased(context, id, !hover ? 0.f :
+        (pressed ? -1.f : 1.f), 200.f, YOKIPET_UI_EASE_SPRING);
+    float dx = roundf(hit.w * .025f * delta);
+    float dy = roundf(hit.h * .025f * delta);
+    return nk_rect(hit.x - dx, hit.y - dy, hit.w + 2*dx, hit.h + 2*dy);
+}
 
 typedef struct AnimationSlot {
     struct nk_context *context;
@@ -85,6 +123,7 @@ float yokipet_ui_ease(YokiPetUIEasing easing, float progress) {
 
 float yokipet_ui_animate_eased(struct nk_context *context,
     const char *id, float target, float duration_ms, YokiPetUIEasing easing) {
+    if (!yokipet_ui_motion_enabled()) return target;
     AnimationSlot *slot = slot_for(context, id, target);
     if (!slot) return target;
     uint64_t now = SDL_GetTicksNS();
@@ -96,14 +135,15 @@ float yokipet_ui_animate_eased(struct nk_context *context,
     }
     slot->easing = easing;
     slot->last_ns = now;
-    if (slot->current == target) return target;
+    if (slot->current == target && slot->start == target) return target;
     float elapsed_ms = (float)(now - slot->start_ns) / 1000000.0f;
     float progress = slot->duration_ms > 0 ? elapsed_ms / slot->duration_ms : 1.0f;
     progress = NK_CLAMP(0.0f, progress, 1.0f);
     float eased = yokipet_ui_ease(easing, progress);
     slot->current = slot->start + (slot->target - slot->start) * eased;
-    if (progress >= 1.0f || fabsf(slot->current - target) < .001f)
-        slot->current = target;
+    /* A spring crosses its target once before settling. */
+    if (progress >= 1.f || (easing != YOKIPET_UI_EASE_SPRING && fabsf(slot->current - target) < .001f))
+        slot->current = slot->start = target;
     return slot->current;
 }
 
@@ -115,6 +155,7 @@ float yokipet_ui_animate(struct nk_context *context, const char *id,
 
 float yokipet_ui_animate_pulse(struct nk_context *context,
     const char *id, bool triggered, float hold_ms, float fade_ms) {
+    if (!yokipet_ui_motion_enabled()) return triggered ? 1.f : 0.f;
     AnimationSlot *slot = slot_for(context, id, 0.0f);
     if (!slot) return triggered ? 1.0f : 0.0f;
     uint64_t now = SDL_GetTicksNS();
@@ -146,6 +187,7 @@ float yokipet_ui_animate_pulse(struct nk_context *context,
 }
 
 bool yokipet_ui_animations_active(const struct nk_context *context) {
+    if (!yokipet_ui_motion_enabled()) return false;
     uint64_t now = SDL_GetTicksNS();
     for (size_t i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i) {
         AnimationSlot *slot = &slots[i];
@@ -153,9 +195,10 @@ bool yokipet_ui_animations_active(const struct nk_context *context) {
         if (now < slot->hold_until_ns) return true;
         uint64_t stale_ns = (uint64_t)(slot->duration_ms + 50.0f) * 1000000ULL;
         if (now - slot->last_ns > stale_ns) {
-            slot->current = slot->target;
+            slot->current = slot->start = slot->target;
             continue;
         }
+        if (slot->easing == YOKIPET_UI_EASE_SPRING && slot->start != slot->target) return true;
         if (fabsf(slot->current - slot->target) >= .001f) return true;
     }
     return false;

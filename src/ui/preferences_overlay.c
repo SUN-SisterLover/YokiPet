@@ -28,7 +28,9 @@ YokiPetOverlayFrame yokipet_preferences_overlay_frame(
     uint64_t now = SDL_GetTicksNS();
     float visibility = 1.0f, close = 0.0f;
     bool finished = false;
-    if (closing_ns) {
+    if (!yokipet_ui_motion_enabled()) {
+        finished = closing_ns != 0;
+    } else if (closing_ns) {
         float progress = (float)(now - closing_ns) /
             (OVERLAY_CLOSE_MS * 1000000.0f);
         finished = progress >= 1.0f;
@@ -56,12 +58,14 @@ void yokipet_preferences_overlay_draw(struct nk_context *context,
     YokiPetUIPalette palette) {
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
     bool dark = yokipet_ui_dark(context);
-    struct nk_color veil = dark ? nk_rgba(7, 10, 15,
-        (nk_byte)(92.0f * frame->visibility + .5f)) : nk_rgba(255, 255, 255,
-        (nk_byte)(148.0f * frame->visibility + .5f));
-    nk_push_scissor(canvas, region);
-    nk_fill_rect(canvas, region, 24, veil);
-    if (palette.effects) yokipet_ui_paint_shadow(context, frame->panel,
-        18, 0, 20, 50, 0, nk_rgba(0, 0, 0,
-        (nk_byte)(77.0f * frame->visibility + .5f)));
+    struct nk_color veil = dark ? nk_rgba(26,17,33,128) : nk_rgba(67,48,67,67);
+    nk_push_scissor(canvas,region);
+    nk_fill_rect(canvas,region,0,yokipet_ui_color_alpha(veil,frame->visibility));
+    struct nk_color shade = palette.shadow;
+    shade.a = dark ? 105 : 44;
+    if (palette.effects) yokipet_ui_paint_shadow(context,frame->panel,20,0,6,16,0,
+        yokipet_ui_color_alpha(shade,frame->visibility));
+    yokipet_ui_paint_panel(context,frame->panel,20,
+        yokipet_ui_color_alpha(palette.surface,frame->visibility),
+        yokipet_ui_color_alpha(palette.border_subtle,frame->visibility));
 }

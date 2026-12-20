@@ -66,7 +66,9 @@ static LRESULT CALLBACK live_resize_proc(HWND window, UINT message,
         style->styleNew &= ~(WS_CAPTION | WS_SYSMENU);
     }
     bool enter = value && message == WM_ENTERSIZEMOVE;
-    bool resize = value && value->live_resize_active && message == WM_SIZE;
+    /* SDL updates its logical and drawable sizes in WM_WINDOWPOSCHANGED. */
+    bool resize = value && value->live_resize_active && message == WM_WINDOWPOSCHANGED &&
+        !(((const WINDOWPOS *)lparam)->flags & SWP_NOSIZE);
     bool timer = value && value->live_resize_active && message == WM_TIMER &&
         wparam == YOKIPET_LIVE_RESIZE_TIMER;
     LRESULT result = CallWindowProcW(original ? original : DefWindowProcW,
@@ -84,18 +86,15 @@ static LRESULT CALLBACK live_resize_proc(HWND window, UINT message,
         pump_pet(value);
     }
     if (resize) {
-        value->live_resize_pending = true;
         if (!present_live(value) || !value->live_resize_timer) {
-            value->live_resize_pending = false;
             render_live(value);
-            capture_live(value);
+            value->live_resize_pending = true;
         }
         pump_pet(value);
     }
     if (timer) {
         if (value->live_resize_pending) {
             value->live_resize_pending = false;
-            render_live(value);
             capture_live(value);
         }
         pump_pet(value);

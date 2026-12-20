@@ -24,7 +24,10 @@ int yokipet_pref_edit(struct nk_context *context, const char *id,
     bool recording, const char *idle_hint, const char *record_hint);
 bool yokipet_pref_button(struct nk_context *context, const char *id,
     const char *title, const char *description, const char *button);
-void yokipet_pref_status(struct nk_context *context, const char *id,
-    const char *title, const char *description);
+/* Returns the selected action, or -1 when none was clicked. */
+int yokipet_pref_audio_actions(struct nk_context *context, const char *title,
+    const char *file, const char *select, const char *play, const char *restore);
+bool yokipet_pref_check_button(struct nk_context *context, const char *id,
+    const char *title, const char *summary, const char *button);
 
 #endif

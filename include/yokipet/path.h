@@ -19,6 +19,7 @@ typedef YokiPetPathVisit (*YokiPetPathVisitor)(void *userdata,
 bool yokipet_path_join(char *output, size_t capacity, const char *left, const char *right);
 const char *yokipet_path_name(const char *path);
 bool yokipet_path_is_file(const char *path);
+bool yokipet_path_is_missing(const char *path);
 bool yokipet_path_is_dir(const char *path);
 bool yokipet_path_file_size(const char *path, uint64_t *size);
 bool yokipet_path_file_info(const char *path, uint64_t *size, uint64_t *modified);

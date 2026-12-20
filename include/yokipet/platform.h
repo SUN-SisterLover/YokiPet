@@ -61,7 +61,7 @@ typedef void (*YokiPetMenuPreview)(void *userdata, YokiPetMenuAction action);
 typedef struct YokiPetMenuLabels {
     const char *preferences, *hide, *pass_through, *always_on_top;
     const char *window_size, *opacity, *model, *add_model, *exit;
-    const char *wheel_size_hint, *wheel_opacity_hint, *motion, *expression;
+    const char *motion, *expression;
     const char *const *model_names, *const *motion_names, *const *expression_names;
     size_t model_count, current_model, motion_count, expression_count, current_expression;
     float scale_percent, opacity_percent;

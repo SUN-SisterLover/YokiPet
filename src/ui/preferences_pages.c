@@ -46,8 +46,7 @@ void yokipet_preferences_page_cat(YokiPetApp *app, struct nk_context *context) {
         yokipet_window_clamp_to_display(app);
     float old_scale = window->scale_percent;
     yokipet_pref_float(context, "window-size", tr(app,
-        "pages.preference.cat.labels.windowSize", "Overall size"), tr(app,
-        "composables.useAppMenu.labels.overallSizeHint", "Scale the tool ring and PNG together."),
+        "pages.preference.cat.labels.windowSize", "Overall size"), "",
         10.0f, &window->scale_percent, 500.0f, 1.0f,
         YOKIPET_DEFAULT_WINDOW_SCALE_PERCENT);
     if (old_scale != window->scale_percent && old_scale > 0.0f) {
@@ -58,8 +57,7 @@ void yokipet_preferences_page_cat(YokiPetApp *app, struct nk_context *context) {
     }
     float old_opacity = window->opacity_percent;
     yokipet_pref_slider(context, "opacity", tr(app,
-        "pages.preference.cat.labels.opacity", "Opacity"), tr(app,
-        "composables.useAppMenu.labels.wheelOpacityHint", "Ctrl+Wheel: opacity"),
+        "pages.preference.cat.labels.opacity", "Opacity"), "",
         10.0f, &window->opacity_percent, 100.0f, 1.0f,
         YOKIPET_DEFAULT_WINDOW_OPACITY_PERCENT);
     if (old_opacity != window->opacity_percent) {
@@ -70,6 +68,11 @@ void yokipet_preferences_page_cat(YokiPetApp *app, struct nk_context *context) {
     section_gap(context, 10);
     yokipet_pref_section(context, tr(app, "pages.preference.cat.labels.modelSettings",
         "Character Settings"));
+    if (yokipet_models_find(&app->models, app->config.current_model) &&
+        yokipet_pref_button(context, "adjust-current-image",
+            tr(app, "pages.preference.model.adjust.size", "PNG size"), "",
+            tr(app, "pages.preference.model.adjust.title", "Position adjustment")))
+        yokipet_preferences_adjust_dialog_open(app, app->config.current_model);
     if (yokipet_pref_toggle(context, "mirror", tr(app,
         "pages.preference.cat.labels.mirrorMode", "Mirror Mode"), "",
         &app->config.model.mirror)) app->dirty = true;
@@ -90,21 +93,19 @@ void yokipet_preferences_page_sound(YokiPetApp *app, struct nk_context *context)
     const char *audio_name = app->config.sound.custom_path[0] ?
         yokipet_path_name(app->config.sound.custom_path) : tr(app,
         "pages.preference.cat.sound.defaultFile", "Built-in sound");
-    if (yokipet_pref_button(context, "press-sound-file", tr(app,
-        "pages.preference.cat.sound.file", "Audio File"), audio_name,
-        tr(app, "pages.preference.cat.sound.select", "Select Audio")))
+    int action = yokipet_pref_audio_actions(context,
+        tr(app, "pages.preference.cat.sound.file", "Audio File"), audio_name,
+        tr(app, "pages.preference.cat.sound.select", "Select Audio"),
+        tr(app, "pages.preference.cat.sound.play", "Play"),
+        app->config.sound.custom_path[0] ?
+            tr(app, "pages.preference.cat.sound.restore", "Restore Default") : NULL);
+    if (action == 0) {
         yokipet_preferences_open_sound(app);
-    if (yokipet_pref_button(context, "press-sound-preview", tr(app,
-        "pages.preference.cat.sound.preview", "Preview"), "",
-        tr(app, "pages.preference.cat.sound.play", "Play"))) {
+    } else if (action == 1) {
         YokiPetError error = {0};
         if (yokipet_app_play_press_sound(app, true, &error) != YOKIPET_OK)
             yokipet_preferences_notice_show(app, error.message, true);
-    }
-    if (yokipet_pref_button(context, "press-sound-reset", tr(app,
-        "pages.preference.cat.sound.reset", "Reset Sound"), tr(app,
-        "pages.preference.cat.sound.resetHint", "Use the built-in sound"), tr(app,
-        "pages.preference.cat.sound.restore", "Restore Default"))) {
+    } else if (action == 2) {
         yokipet_audio_stop(app->audio, YOKIPET_AUDIO_PRESS);
         app->config.sound.custom_path[0] = '\0';
     }
@@ -120,7 +121,7 @@ void yokipet_preferences_page_sound(YokiPetApp *app, struct nk_context *context)
         "Reminder Volume"), "", 0.0f, &sound->reminder_volume_percent, 100.0f, 1.0f, 100.0f) &&
         sound->reminder_volume_percent <= 0.0f)
         yokipet_audio_stop(app->audio, YOKIPET_AUDIO_REMINDER);
-    if (yokipet_pref_button(context, "reminder-preview", tr(app, "pages.preference.sound.preview",
+    if (yokipet_pref_check_button(context, "reminder-preview", tr(app, "pages.preference.sound.preview",
         "Preview Reminder"), "", tr(app, "pages.preference.cat.sound.play", "Play"))) {
         YokiPetError error = {0};
         if (yokipet_app_play_reminder_sound(app, &error) != YOKIPET_OK)
@@ -149,7 +150,7 @@ void yokipet_preferences_page_general(YokiPetApp *app, struct nk_context *contex
         "pages.preference.general.labels.launchOnStartup", "Launch on Startup"), "",
         &options->autostart)) update_autostart(app, old_autostart);
 #ifdef _WIN32
-    if (yokipet_pref_button(context, "release-update", tr(app, "update.title", "Software update"),
+    if (yokipet_pref_check_button(context, "release-update", tr(app, "update.title", "Software update"),
         "YokiPet " YOKIPET_VERSION, tr(app, "update.check", "Check for updates"))) {
         bool ok = yokipet_update_check(app->data_root,
             options->language == YOKIPET_LANG_ZH_CN || options->language == YOKIPET_LANG_ZH_TW);

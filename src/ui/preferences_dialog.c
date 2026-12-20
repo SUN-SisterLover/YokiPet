@@ -3,6 +3,7 @@
 #include "preferences_overlay.h"
 #include "ui_backend.h"
 #include "ui_icons.h"
+#include "ui_paint.h"
 #include "yokipet/i18n.h"
 #include "yokipet/preferences.h"
 
@@ -80,15 +81,9 @@ static bool button(YokiPetApp *app, struct nk_context *context,
     struct nk_command_buffer *canvas, struct nk_rect bounds, const char *label,
     bool danger, YokiPetUIPalette p, float opacity, bool enabled) {
     bool hover = enabled && nk_input_is_mouse_hovering_rect(&context->input, bounds);
-    struct nk_color background = danger ?
-        (hover ? p.danger : p.danger_background) : (hover ? p.hover : p.field);
-    struct nk_color foreground = danger ? (hover ? nk_rgb(255, 255, 255) :
-        p.danger) : (hover ? p.accent : p.text);
-    nk_fill_rect(canvas, bounds, 10, alpha(background, opacity));
-    nk_stroke_rect(canvas, bounds, 10, 1, alpha(danger ? p.danger :
-        (hover ? p.accent : p.border_subtle), opacity));
-    centered(canvas, bounds, label, app->preferences->ui.caption_font,
-        alpha(foreground, opacity));
+    struct nk_color ink = yokipet_ui_action(context,danger ? "remove" : "retain",bounds,p,
+        danger ? BTN_DANGER : BTN_OUTLINE,hover,opacity);
+    centered(canvas,bounds,label,app->preferences->ui.caption_font,ink);
     if (hover) yokipet_ui_cursor_hover_rect(context, bounds,
         YOKIPET_UI_CURSOR_POINTER);
     return hit(context, bounds, enabled);
@@ -100,7 +95,8 @@ static bool close_button(YokiPetApp *app, struct nk_context *context,
     struct nk_rect bounds = nk_rect(panel.x + panel.w - 52,
         panel.y + 17, 32, 32);
     bool hover = enabled && nk_input_is_mouse_hovering_rect(&context->input, bounds);
-    nk_fill_rect(canvas, bounds, 8, alpha(hover ? p.hover : p.field, opacity));
+    yokipet_ui_paint_rounded_surface(context,bounds,bounds.h*.5f,
+        alpha(hover ? p.selection : p.hover_pink,opacity));
     yokipet_preferences_icon_draw(app->preferences, canvas,
         YOKIPET_UI_ICON_CLOSE, nk_rect(bounds.x + 7,
         bounds.y + 7, 18, 18), alpha(hover ? p.accent : p.muted, opacity));
@@ -139,8 +135,6 @@ void yokipet_preferences_remove_dialog_draw(YokiPetApp *app,
     bool closing = remove_dialog.closing_ns != 0;
     float opacity = closing ? frame.visibility : 1.0f;
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    nk_fill_rect(canvas, frame.panel, 18, alpha(p.surface, opacity));
-    nk_stroke_rect(canvas, frame.panel, 18, 1, alpha(p.border, opacity));
     text(canvas, nk_rect(frame.panel.x + 20, frame.panel.y + 21,
         frame.panel.w - 74, 24), tr(app, "native.delete", "Delete"),
         app->preferences->ui.label_font, alpha(p.text, opacity));

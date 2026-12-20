@@ -1,5 +1,6 @@
 #include "yokipet/path.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -10,7 +11,6 @@
 #include <windows.h>
 #else
 #include <dirent.h>
-#include <errno.h>
 #endif
 
 bool yokipet_path_join(char *out, size_t cap, const char *left, const char *right) {
@@ -28,6 +28,23 @@ const char *yokipet_path_name(const char *path) {
     const char *backslash = strrchr(path, '\\');
     const char *name = slash > backslash ? slash : backslash;
     return name ? name + 1 : path;
+}
+
+/* An inaccessible file must not be treated as a new, empty database. */
+bool yokipet_path_is_missing(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    wchar_t *wide = yokipet_windows_wide(path);
+    if (!wide) return false;
+    DWORD attributes = GetFileAttributesW(wide);
+    DWORD error = GetLastError();
+    free(wide);
+    return attributes == INVALID_FILE_ATTRIBUTES &&
+        (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND);
+#else
+    struct stat info;
+    return stat(path, &info) != 0 && errno == ENOENT;
+#endif
 }
 
 static bool path_type(const char *path, bool directory) {

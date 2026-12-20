@@ -117,23 +117,20 @@ static int capsule(struct nk_context *context, const char *id,
         hover ? 1.0f : 0.0f, 180, YOKIPET_UI_EASE_STANDARD);
     YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    nk_fill_rect(canvas, bounds, 14, p.field);
+    yokipet_ui_paint_panel(context,bounds,12,p.field,
+        yokipet_ui_color_mix(p.border_subtle,p.border,outer_hover));
     for (int i = 0; i < 3; ++i) {
         snprintf(animation_id, sizeof(animation_id), "theme-hover-%s-%d", id, i);
         float amount = yokipet_ui_animate_eased(context, animation_id,
             hovered == i ? 1.0f : 0.0f, 160, YOKIPET_UI_EASE_STANDARD);
-        if (amount > .001f) nk_fill_rect(canvas,
+        if (amount > .001f) yokipet_ui_paint_rounded_surface(context,
             nk_rect(bounds.x + 3 + segment * i, bounds.y + 3,
-                segment - 6, bounds.h - 6), 11,
+                segment - 6, bounds.h - 6), 10,
             yokipet_ui_color_mix(p.field, p.selection, amount));
     }
     struct nk_rect active = nk_rect(bounds.x + 3 + segment * position,
         bounds.y + 3, segment - 6, bounds.h - 6);
-    if (p.effects) yokipet_ui_paint_shadow(context, active, 11,
-        0, 2, 7, 0, nk_rgba(p.accent.r, p.accent.g, p.accent.b, 76));
-    nk_fill_rect(canvas, active, 11, p.accent);
-    nk_stroke_rect(canvas, bounds, 14, 1,
-        yokipet_ui_color_mix(p.border_subtle, p.accent, outer_hover));
+    yokipet_ui_paint_rounded_surface(context,active,10,p.selection);
     for (int i = 0; i < 3; ++i) {
         snprintf(animation_id, sizeof(animation_id), "theme-hover-%s-%d", id, i);
         float amount = yokipet_ui_animate_eased(context, animation_id,
@@ -143,11 +140,11 @@ static int capsule(struct nk_context *context, const char *id,
             (distance - .28f) / .20f, 1.0f);
         struct nk_color base = yokipet_ui_color_mix(p.muted, p.accent, amount);
         struct nk_color color = yokipet_ui_color_mix(base,
-            nk_rgb(255, 255, 255), active_weight);
+            p.effects ? p.accent : p.accent_text, active_weight);
         struct nk_color segment_background = yokipet_ui_color_mix(
             p.field, p.selection, amount);
         segment_background = yokipet_ui_color_mix(segment_background,
-            p.accent, active_weight);
+            p.selection, active_weight);
         float size = 20.0f + amount;
         struct nk_rect icon = nk_rect(bounds.x + segment * (i + .5f) - size * .5f,
             bounds.y + (bounds.h - size) * .5f, size, size);
@@ -168,7 +165,7 @@ int yokipet_pref_theme(struct nk_context *context, const char *id,
     float left = NK_MAX(220.0f, available - 184.0f);
     nk_layout_row_begin(context, NK_STATIC, 36, 2);
     nk_layout_row_push(context, left);
-    nk_style_push_font(context, yokipet_ui_label_font(context));
+    nk_style_push_font(context, yokipet_ui_body_font(context));
     struct nk_vec2 padding = context->style.text.padding;
     context->style.text.padding.x += 5.0f;
     nk_label(context, title, NK_TEXT_LEFT);

@@ -15,6 +15,8 @@ typedef struct YokiPetPreferenceNotice {
     bool error;
 } YokiPetPreferenceNotice;
 
+enum { YOKIPET_PREF_BASE_RANGE_CAP = 2048 };
+
 struct YokiPetPreferences {
     YokiPetApp *app;
     bool studio;
@@ -32,12 +34,14 @@ struct YokiPetPreferences {
     int page;
     int style_theme;
     YokiPetLanguage font_language;
-    nk_rune glyph_ranges[2048];
+    /* Reserve room for live shortcut titles even when order descriptions fill the base ranges. */
+    nk_rune glyph_ranges[YOKIPET_PREF_BASE_RANGE_CAP + 6144];
     bool input_active;
     bool import_requested;
     YokiPetImportDialog *import_dialog;
     YokiPetSchedulePage schedule;
     int alarm_tab;
+    uint32_t pending_delete_id;
     char alarm_date[16], alarm_clock[8], alarm_text[YOKIPET_ALARM_TEXT];
     bool event_form_open;
     int64_t timeline_minute;
@@ -77,12 +81,20 @@ struct YokiPetPreferences {
     char shortcut_original[YOKIPET_SHORTCUT_CAP];
     SDL_Keycode shortcut_key;
     bool shortcut_recording;
+    bool conflicts_checked;
+    unsigned shortcut_conflicts;
     uint64_t shortcut_suppress_until_ns;
 };
 
+#ifdef _WIN32
+bool yokipet_preferences_shortcut_glyphs(YokiPetPreferences *value, bool check_only);
+#endif
+bool yokipet_studio_recovery(YokiPetPreferences *value, struct nk_context *context, bool orders);
 void yokipet_alarm_panel(YokiPetPreferences *value, struct nk_context *context);
 int yokipet_preferences_resolved_theme(const YokiPetPreferences *value);
 void yokipet_preferences_apply_theme(YokiPetPreferences *value);
+bool yokipet_preferences_init_renderer(YokiPetPreferences *value,
+    float layout_scale, float raster_scale);
 bool yokipet_preferences_open_window(YokiPetPreferences *value);
 bool yokipet_preferences_scale_event(YokiPetPreferences *value,
     const SDL_Event *event);
@@ -92,6 +104,7 @@ bool yokipet_preferences_reload_language(YokiPetPreferences *value);
 void yokipet_preferences_drag_tick(YokiPetPreferences *value);
 void yokipet_preferences_live_resize_install(YokiPetPreferences *value);
 void yokipet_preferences_live_resize_uninstall(YokiPetPreferences *value);
+bool yokipet_preferences_draw_frame(YokiPetPreferences *value, float width, float height, bool dark);
 void yokipet_preferences_record_frame(YokiPetPreferences *value);
 void yokipet_preferences_assets_load(YokiPetPreferences *value);
 void yokipet_preferences_assets_clear(YokiPetPreferences *value);

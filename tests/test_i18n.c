@@ -96,6 +96,17 @@ int main(void) {
             fprintf(stderr, "Missing U+%04X for %s\n", expected[language], name);
             return 3;
         }
+        if (yokipet_i18n_current_section_glyph_ranges(i18n, "palette", ranges, 2048) < 3 ||
+            !includes(ranges, 0x00b0) || !includes(ranges, 0x00b7)) {
+            fprintf(stderr, "Missing palette symbols for %s\n", name);
+            return 7;
+        }
+        if (yokipet_i18n_current_section_glyph_ranges(i18n, "web", ranges, 2048) < 3 ||
+            !covers_value(ranges, yyjson_obj_get(yyjson_doc_get_root(document), "web")) ||
+            !strcmp(yokipet_i18n_get(i18n, "web.placeholder", ""), "")) {
+            fprintf(stderr, "Missing search text for %s\n", name);
+            return 8;
+        }
         yokipet_i18n_destroy(i18n);
         yyjson_doc_free(document);
     }
@@ -107,6 +118,9 @@ int main(void) {
         0xd55c, 0x00ea, 0x0420, 0x00f1};
     if (!all || yokipet_i18n_all_glyph_ranges(all, all_ranges, 2048) < 3)
         return 4;
+    uint32_t tiny[4] = {0,0,0,42};
+    if (yokipet_i18n_glyph_ranges(all, tiny, 3) != 0 || tiny[2] || tiny[3] != 42)
+        return 9;
     for (size_t i = 0; i < sizeof(menu_points) / sizeof(menu_points[0]); ++i)
         if (!includes(all_ranges, menu_points[i])) return 5;
     for (int language = 0; language < YOKIPET_LANG_COUNT; ++language) {

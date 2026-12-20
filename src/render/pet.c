@@ -103,7 +103,7 @@ static const char *timer_vertex =
 static const char *timer_fragment =
     "#version 330 core\n"
     "in vec2 imageUV; in vec2 barUV; flat in vec3 petTint; out vec4 color;\n"
-    "uniform sampler2D photo; uniform int digits, selected, running;\n"
+    "uniform sampler2D photo; uniform int digits, selected, running, linked, dark;\n"
     "float segment(vec2 p,vec2 a,vec2 b){vec2 d=b-a;"
     "return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}\n"
     "float digit(vec2 p,int n){\n"
@@ -114,7 +114,8 @@ static const char *timer_fragment =
     " return 1.-smoothstep(.055,.095,dist);}\n"
     "void main(){\n"
     " vec2 pos=vec2(barUV.x*8.,barUV.y); int field=clamp(int(floor((pos.x-1.)*.5)),0,2);"
-    " float fieldX=pos.x-(2.+2.*float(field)); float ink=0.; vec3 pen=vec3(1.);"
+    " float fieldX=pos.x-(2.+2.*float(field)); float ink=0.;"
+    " vec3 pen=dark!=0?vec3(1.,.96,.96):vec3(.341,.325,.306);"
     " if(pos.x>=1. && pos.x<7.){"
     " int pair=field==0?digits/10000:(field==1?(digits/100)%100:digits%100);"
     " vec2 d=vec2(fieldX/.70+1.,(pos.y-.5)*1.55+.5);"
@@ -123,8 +124,10 @@ static const char *timer_fragment =
     " float colon=length(vec2(cx,min(abs(pos.y-.39),abs(pos.y-.61))));"
     " ink=max(ink,1.-smoothstep(.035,.065,colon));"
     " }else{vec2 p=pos-vec2(pos.x<1.?.50:7.50,.5); float shape;"
-    " if(pos.x>=7.){shape=max(abs(p.x)-.20,abs(p.y)-.16);pen=vec3(1.,.38,.44);}"
-    " else if(running!=0){shape=max(abs(abs(p.x)-.105)-.045,abs(p.y)-.17);}"
+    " pen=dark!=0?vec3(.84,.76,1.):vec3(.50,.35,.77);"
+    " if(pos.x>=7.){shape=length(max(abs(p)-.105,0.))-.065;"
+    " pen=dark!=0?vec3(1.,.64,.73):vec3(.86,.28,.45);}"
+    " else if(running!=0){shape=length(vec2(abs(p.x)-.105,max(abs(p.y)-.13,0.)))-.05;}"
     " else{shape=max(-p.x-.14,abs(p.y)*1.75+p.x-.22);}"
     " ink=1.-smoothstep(-.013,.013,shape);}\n"
     " vec2 stepUV=vec2(length(dFdx(imageUV)),length(dFdy(imageUV)))*3.; vec4 sum=vec4(0); float weights=0.;"
@@ -132,14 +135,20 @@ static const char *timer_fragment =
     " vec2 uv=imageUV+vec2(i,j)*stepUV; vec4 c=texture(photo,clamp(uv,0.,1.));"
     " if(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1)))) c=vec4(0);"
     " sum+=vec4(c.rgb*c.a,c.a)*w; weights+=w;} sum/=weights;\n"
-    " vec2 q=abs((barUV-.5)*vec2(8.,1.))-vec2(4.-.22,.28);"
-    " float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-.22;"
+    " vec2 q=abs((barUV-.5)*vec2(8.,1.))-vec2(3.5,0.);"
+    " float edge=length(max(q,0.))-.50;"
     " float mask=1.-smoothstep(-fwidth(edge),0.,edge);"
-    " vec3 glass=mix(petTint,sum.rgb/max(.001,sum.a),sum.a*.42);"
-    " float luma=dot(glass,vec3(.2126,.7152,.0722));"
-    " glass=vec3(.055)+glass*(.68/(1.+luma));"
-    " if(selected==field && abs(fieldX)<.82 && abs(pos.y-.50)<.36) glass=mix(glass,vec3(1.),.18);"
-    " color=vec4(mix(glass,pen,ink),mask*mix(.86,1.,ink));}\n";
+    " vec3 tint=mix(petTint,sum.rgb/max(.001,sum.a),sum.a*.42);"
+    " vec3 glass=dark!=0?mix(vec3(.13,.11,.16),tint,.18):mix(vec3(1.,.98,.96),tint,.15);"
+    " vec3 pink=vec3(.976,.659,.831);"
+    " float rim=smoothstep(-2.*fwidth(edge),-fwidth(edge),edge);"
+    " glass=mix(glass,pink,rim*(dark!=0?.22:.45));"
+    " if(linked!=0){vec3 status=running!=0?vec3(.957,.478,.741):vec3(.655,.545,.980);"
+    " float line=length(vec2(max(0.,abs(pos.x-4.)-.78),pos.y-.9))-.028;"
+    " glass=mix(glass,status,1.-smoothstep(-.012,.012,line));}"
+    " if(selected==field){vec2 focus=vec2(max(0.,abs(fieldX)-.49),pos.y-.5);"
+    " glass=mix(glass,pink,.55*(1.-smoothstep(.35,.38,length(focus))));}"
+    " color=vec4(mix(glass,pen,ink),mask*mix(.94,1.,ink));}\n";
 
 static void draw_timer(YokiPetPet *pet, const YokiPetTimerBar *timer, bool running, int vw, int vh,
     float left, float top, float width, float height, bool mirror) {
@@ -155,6 +164,8 @@ static void draw_timer(YokiPetPet *pet, const YokiPetTimerBar *timer, bool runni
         pet->timer_digits_uniform = pet->gl.uniform_location(pet->timer_program, "digits");
         pet->timer_running_uniform = pet->gl.uniform_location(pet->timer_program, "running");
         pet->timer_selected_uniform = pet->gl.uniform_location(pet->timer_program, "selected");
+        pet->timer_linked_uniform = pet->gl.uniform_location(pet->timer_program, "linked");
+        pet->timer_dark_uniform = pet->gl.uniform_location(pet->timer_program, "dark");
     }
     float w = vw * .84f, h = vh * .118f;
     float x = SDL_clamp(left + .5f * width - w/2, 0, vw-w);
@@ -172,6 +183,8 @@ static void draw_timer(YokiPetPet *pet, const YokiPetTimerBar *timer, bool runni
     pet->gl.uniform_1i(pet->timer_digits_uniform, digits);
     pet->gl.uniform_1i(pet->timer_running_uniform, running);
     pet->gl.uniform_1i(pet->timer_selected_uniform, timer->selected);
+    pet->gl.uniform_1i(pet->timer_linked_uniform, timer->linked);
+    pet->gl.uniform_1i(pet->timer_dark_uniform, timer->dark);
     pet->gl.buffer_data(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STREAM_DRAW);
     glDrawArrays(GL_TRIANGLES, 0, 6);
 }

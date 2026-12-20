@@ -19,6 +19,9 @@ extern "C" {
 
 YokiPetResult yokipet_image_load(const char *path, YokiPetImage *image,
     YokiPetError *error);
+/* RGBA8 pixels for local analysis. No GPU or window required. */
+#define YOKIPET_IMAGE_PREVIEW_MAX 2048
+bool yokipet_image_load_preview(const char *path, YokiPetImage *image);
 void yokipet_image_free(YokiPetImage *image);
 unsigned int yokipet_image_texture(const char *path, int *width, int *height,
     YokiPetError *error);

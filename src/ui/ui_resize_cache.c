@@ -50,6 +50,10 @@ bool yokipet_ui_resize_cache_present(YokiPetUIBackend *ui) {
     int pixel_width = 0, pixel_height = 0;
     float width = 0.0f, height = 0.0f;
     SDL_GetWindowSizeInPixels(ui->window, &pixel_width, &pixel_height);
+    /* A cached frame is only valid for the layout that produced it.
+     * The resize handler draws a fresh layout when the size changes. */
+    if (pixel_width != ui->resize_cache_width ||
+        pixel_height != ui->resize_cache_height) return false;
     yokipet_ui_logical_size(ui, &width, &height);
     if (pixel_width < 1 || pixel_height < 1 || width < 1 || height < 1)
         return false;

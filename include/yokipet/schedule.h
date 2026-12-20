@@ -24,6 +24,9 @@ typedef struct YokiPetScheduleEntry {
     size_t image_count;
     int start_day;
     int end_day;
+    bool unscheduled;
+    int span_days; /* Unscheduled: retain the duration, never a fictitious date. */
+    uint64_t worked_ms;
     int color;
     int usage;
     bool free;
@@ -40,6 +43,7 @@ typedef struct YokiPetScheduleDraft {
     size_t image_count;
     int start_day;
     int end_day;
+    bool unscheduled;
     int color;
     int usage;
     bool free;
@@ -72,6 +76,12 @@ bool yokipet_schedule_update(YokiPetSchedule *schedule, uint32_t id,
     const YokiPetScheduleDraft *draft);
 YokiPetScheduleEntry *yokipet_schedule_find(YokiPetSchedule *schedule,
     uint32_t id);
+/* Scheduled ranges include both endpoints. Day zero is a real day. */
+int yokipet_schedule_span(const YokiPetScheduleEntry *entry);
+bool yokipet_schedule_set_range(YokiPetScheduleEntry *entry, int first, int last);
+void yokipet_schedule_unplan(YokiPetScheduleEntry *entry);
+bool yokipet_schedule_can_track_time(const YokiPetScheduleEntry *entry);
+bool yokipet_schedule_remind(const YokiPetScheduleEntry *entry, int today);
 int yokipet_schedule_option_count(const YokiPetSchedule *schedule,
     bool category);
 const char *yokipet_schedule_custom_option(const YokiPetSchedule *schedule,

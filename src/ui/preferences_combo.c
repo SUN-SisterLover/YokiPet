@@ -27,13 +27,11 @@ static void chevron(struct nk_command_buffer *canvas, struct nk_rect bounds,
 static void trigger(struct nk_context *context, struct nk_command_buffer *canvas,
     struct nk_rect bounds, const char *label, YokiPetUIPalette p,
     float hover, float open) {
-    if (hover > .001f) nk_fill_rect(canvas,
-        nk_rect(bounds.x - 3, bounds.y - 3, bounds.w + 6, bounds.h + 6), 13,
-        yokipet_ui_color_mix(p.surface, p.hover, hover));
-    nk_fill_rect(canvas, bounds, 10,
-        yokipet_ui_color_mix(p.field, p.surface, hover));
-    nk_stroke_rect(canvas, bounds, 10, 1,
-        yokipet_ui_color_mix(p.border_subtle, p.accent, hover));
+    if (open > .001f && p.effects)
+        yokipet_ui_paint_rounded_surface(context,nk_rect(bounds.x-3,bounds.y-3,
+            bounds.w+6,bounds.h+6),15,yokipet_ui_color_alpha(p.pink,.20f*open));
+    yokipet_ui_paint_panel(context,bounds,12,p.field,
+        yokipet_ui_color_mix(p.border_subtle,p.border,hover));
     const struct nk_user_font *font = yokipet_ui_body_font(context);
     text(canvas, nk_rect(bounds.x + 14,
         bounds.y + (bounds.h - font->height) * .5f, bounds.w - 42,
@@ -54,13 +52,13 @@ static bool draw_item(struct nk_context *context, struct nk_rect bounds,
     const char *label, bool selected, YokiPetUIPalette p, float opacity) {
     bool hover = nk_input_is_mouse_hovering_rect(&context->input, bounds);
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    if (selected || hover) nk_fill_rect(canvas, bounds, 8,
-        yokipet_ui_color_alpha(p.selection, opacity));
+    if (selected || hover) yokipet_ui_paint_rounded_surface(context, bounds, 11,
+        yokipet_ui_color_alpha(selected ? p.selection : p.hover, opacity));
     const struct nk_user_font *font = yokipet_ui_body_font(context);
     text(canvas, nk_rect(bounds.x + 12,
         bounds.y + (bounds.h - font->height) * .5f, bounds.w - 22,
         font->height), label, font, yokipet_ui_color_alpha(
-        selected || hover ? p.accent : p.text, opacity));
+        selected ? (p.effects ? p.accent : p.accent_text) : (hover ? p.violet : p.text), opacity));
     if (hover) yokipet_ui_cursor_hover_rect(context, bounds,
         YOKIPET_UI_CURSOR_POINTER);
     return hover && nk_input_is_mouse_click_in_rect(&context->input,
@@ -72,19 +70,10 @@ static void menu_background(struct nk_context *context, struct nk_rect menu,
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
     nk_push_scissor(canvas, nk_rect(menu.x - 64, menu.y - 48,
         menu.w + 128, menu.h + 112));
-    if (p.effects) {
-        struct nk_color dark = yokipet_ui_dark(context) ?
-            nk_rgba(0, 0, 0, 92) : nk_rgba(24, 34, 48, 46);
-        yokipet_ui_paint_shadow(context, shadow, 12, 0, 14, 32, 0,
-            yokipet_ui_color_alpha(dark, opacity));
-        yokipet_ui_paint_shadow(context, shadow, 12, 0, 4, 12, 0,
-            nk_rgba(p.accent.r, p.accent.g, p.accent.b,
-            (nk_byte)(89.0f * opacity)));
-    }
-    nk_fill_rect(canvas, menu, 12,
-        yokipet_ui_color_alpha(p.surface, opacity));
-    nk_stroke_rect(canvas, menu, 12, 1,
-        yokipet_ui_color_alpha(p.border, opacity));
+    if (p.effects) yokipet_ui_paint_shadow(context,shadow,17,0,5,12,0,
+        yokipet_ui_color_alpha(p.shadow,opacity));
+    yokipet_ui_paint_panel(context,menu,17,yokipet_ui_color_alpha(p.surface,opacity),
+        yokipet_ui_color_alpha(p.border_subtle,opacity));
     nk_push_scissor(canvas, nk_window_get_content_region(context));
 }
 

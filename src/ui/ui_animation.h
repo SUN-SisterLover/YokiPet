@@ -12,6 +12,9 @@ typedef enum YokiPetUIEasing {
     YOKIPET_UI_EASE_SPRING
 } YokiPetUIEasing;
 
+bool yokipet_ui_motion_enabled(void);
+struct nk_rect yokipet_ui_bounce(struct nk_context *context, const char *id,
+    struct nk_rect hit, bool hover);
 float yokipet_ui_ease(YokiPetUIEasing easing, float progress);
 float yokipet_ui_animate_eased(struct nk_context *context,
     const char *id, float target, float duration_ms, YokiPetUIEasing easing);

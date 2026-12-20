@@ -24,6 +24,7 @@ typedef struct YokiPetScheduleFont {
     struct stbtt_fontinfo info;
     bool ready;
     bool failed;
+    bool prefer_korean;
     unsigned int texture;
     int atlas_size;
     int pen_x;

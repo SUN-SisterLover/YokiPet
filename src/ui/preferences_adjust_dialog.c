@@ -134,13 +134,9 @@ static bool button(YokiPetApp *app, struct nk_context *context,
     struct nk_command_buffer *canvas, struct nk_rect bounds, const char *label,
     bool primary, YokiPetUIPalette p, float opacity, bool enabled) {
     bool hover = enabled && nk_input_is_mouse_hovering_rect(&context->input, bounds);
-    struct nk_color background = primary ? (hover ? p.accent : p.selection) :
-        (hover ? p.hover : p.field);
-    nk_fill_rect(canvas, bounds, 10, alpha(background, opacity));
-    nk_stroke_rect(canvas, bounds, 10, 1,
-        alpha(primary ? p.accent : p.border_subtle, opacity));
-    centered(canvas, bounds, label, app->preferences->ui.caption_font,
-        alpha(primary ? p.accent : p.text, opacity));
+    struct nk_color ink = yokipet_ui_action(context,label,bounds,p,primary ? BTN_ROSE : BTN_OUTLINE,hover,opacity);
+    centered(canvas,bounds,label,app->preferences->ui.caption_font,
+        ink);
     if (hover) yokipet_ui_cursor_hover_rect(context, bounds,
         YOKIPET_UI_CURSOR_POINTER);
     return hit(context, bounds, enabled);
@@ -151,7 +147,8 @@ static bool close_button(YokiPetApp *app, struct nk_context *context,
     YokiPetUIPalette p, float opacity, bool enabled) {
     struct nk_rect bounds = nk_rect(panel.x + panel.w - 52, panel.y + 17, 32, 32);
     bool hover = enabled && nk_input_is_mouse_hovering_rect(&context->input, bounds);
-    nk_fill_rect(canvas, bounds, 8, alpha(hover ? p.hover : p.field, opacity));
+    yokipet_ui_paint_rounded_surface(context,bounds,bounds.h*.5f,
+        alpha(hover ? p.selection : p.hover_pink,opacity));
     yokipet_preferences_icon_draw(app->preferences, canvas, YOKIPET_UI_ICON_CLOSE,
         nk_rect(bounds.x + 7, bounds.y + 7, 18, 18),
         alpha(hover ? p.accent : p.muted, opacity));
@@ -173,12 +170,11 @@ static void axis_control(YokiPetApp *app, struct nk_context *context,
     struct nk_rect plus = nk_rect(control.x + control.w - 36, control.y, 36, control.h);
     struct nk_rect number = nk_rect(control.x + 36, control.y,
         control.w - 72, control.h);
-    nk_fill_rect(canvas, control, 10, alpha(p.field, opacity));
-    nk_stroke_rect(canvas, control, 10, 1, alpha(p.border_subtle, opacity));
+    yokipet_ui_paint_panel(context,control,12,alpha(p.field,opacity),alpha(p.border_subtle,opacity));
     bool minus_hover = enabled && nk_input_is_mouse_hovering_rect(&context->input, minus);
     bool plus_hover = enabled && nk_input_is_mouse_hovering_rect(&context->input, plus);
-    if (minus_hover) nk_fill_rect(canvas, minus, 10, alpha(p.hover, opacity));
-    if (plus_hover) nk_fill_rect(canvas, plus, 10, alpha(p.hover, opacity));
+    if (minus_hover) yokipet_ui_paint_rounded_surface(context,minus,16,alpha(p.hover_pink,opacity));
+    if (plus_hover) yokipet_ui_paint_rounded_surface(context,plus,16,alpha(p.hover_pink,opacity));
     float cy = control.y + control.h * .5f;
     nk_stroke_line(canvas, minus.x + 12, cy, minus.x + 24, cy, 2, alpha(p.muted, opacity));
     nk_stroke_line(canvas, plus.x + 12, cy, plus.x + 24, cy, 2, alpha(p.muted, opacity));
@@ -223,7 +219,8 @@ static void preview_ring(void *list, short x, short y, unsigned short w,
             width * menu->petal_ratio_x, height * menu->petal_ratio_y, angle,
             0, 1, nk_rgba_f(1, 1, 1, .97f * dialog->preview_opacity));
         float u = (float)items[i].icon / menu->icon_cells;
-        yokipet_ui_image_quad(list, menu->icons, cx, cy, icon, icon, angle,
+        yokipet_ui_image_quad(list, menu->icons, cx, cy, icon, icon,
+            yokipet_ui_radial_icon_upright(items[i].icon) ? 0.0f : angle,
             u, u + 1.0f / menu->icon_cells, nk_rgba_f(items[i].red,
             items[i].green, items[i].blue, dialog->preview_opacity));
     }
@@ -318,7 +315,7 @@ void yokipet_preferences_adjust_dialog_draw(YokiPetApp *app,
     yokipet_ui_cursor_reset(context);
     struct nk_rect region = nk_window_get_bounds(context);
     float width = NK_MIN(660.0f, region.w - 48.0f);
-    float height = NK_MIN(450.0f, region.h - 48.0f);
+    float height = NK_MIN(414.0f, region.h - 48.0f);
     YokiPetOverlayFrame frame = yokipet_preferences_overlay_frame(region,
         width, height, adjust_dialog.opened_ns, adjust_dialog.closing_ns);
     if (frame.finished) {
@@ -332,8 +329,6 @@ void yokipet_preferences_adjust_dialog_draw(YokiPetApp *app,
     bool enabled = !closing && yokipet_preferences_overlay_input_ready(context,
         &adjust_dialog.input_armed);
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    nk_fill_rect(canvas, frame.panel, 18, alpha(p.surface, opacity));
-    nk_stroke_rect(canvas, frame.panel, 18, 1, alpha(p.border, opacity));
     text(canvas, nk_rect(frame.panel.x + 22, frame.panel.y + 20,
         frame.panel.w - 84, 26), tr(app, "pages.preference.model.adjust.title",
         "Position adjustment"), app->preferences->ui.label_font, alpha(p.text, opacity));
@@ -349,20 +344,16 @@ void yokipet_preferences_adjust_dialog_draw(YokiPetApp *app,
         &app->config, adjust_dialog.model_id);
     draw_dial(app, context, canvas, dial, entry, value, p, opacity, enabled);
     value = yokipet_config_find_adjustment(&app->config, adjust_dialog.model_id);
-    centered(canvas, nk_rect(dial.x, dial.y + dial.h + 7, dial.w, 22),
-        tr(app, "pages.preference.model.adjust.reference", "Tool ring preview"),
-        app->preferences->ui.caption_font, alpha(p.muted, opacity));
     float controls_x = dial.x + dial.w + 28;
     float controls_w = frame.panel.x + frame.panel.w - controls_x - 24;
-    text(canvas, nk_rect(controls_x, dial.y + 8, controls_w, 44), tr(app,
-        "pages.preference.model.adjust.hint", "Drag to move. Scroll over the preview to resize."),
-        app->preferences->ui.caption_font, alpha(p.muted, opacity));
     float offset_x = value ? value->offset_x : 0.0f;
     float offset_y = value ? value->offset_y : 0.0f;
     float model_scale = value ? value->scale_percent : 100.0f;
     int direction_x = 0, direction_y = 0;
     bool reset_x = false, reset_y = false;
-    struct nk_rect row = nk_rect(controls_x, dial.y + 72, controls_w, 38);
+    float controls_bottom = frame.panel.y + frame.panel.h - 56;
+    float controls_top = dial.y + NK_MAX(0.0f, (controls_bottom - dial.y - 180) * .5f);
+    struct nk_rect row = nk_rect(controls_x, controls_top, controls_w, 38);
     axis_control(app, context, canvas, row, "X", offset_x, "px", p, opacity, enabled,
         &direction_x, &reset_x);
     row.y += 48;
@@ -384,7 +375,7 @@ void yokipet_preferences_adjust_dialog_draw(YokiPetApp *app,
             size_reset ? 100.0f : model_scale + (size_step + wheel) * 5.0f);
     }
     struct nk_rect done = nk_rect(frame.panel.x + frame.panel.w - 112,
-        frame.panel.y + frame.panel.h - 56, 88, 36);
+        controls_bottom, 88, 36);
     struct nk_rect cancel = nk_rect(done.x - 98, done.y, 88, 36);
     if (button(app, context, canvas, cancel, tr(app, "native.cancel", "Cancel"),
         false, p, opacity, enabled)) yokipet_preferences_adjust_dialog_close(app, false);

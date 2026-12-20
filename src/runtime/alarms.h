@@ -4,12 +4,15 @@
 #include <SDL3/SDL.h>
 
 typedef enum YokiPetReminderKind {
-    YOKIPET_REMINDER_ORDER, YOKIPET_REMINDER_ALARM, YOKIPET_REMINDER_TIMER
+    YOKIPET_REMINDER_ORDER, YOKIPET_REMINDER_ALARM, YOKIPET_REMINDER_TIMER,
+    YOKIPET_REMINDER_HOTKEYS
 } YokiPetReminderKind;
 typedef struct YokiPetReminder {
     YokiPetReminderKind kind;
     int64_t stamp;
     char title[128], text[YOKIPET_ALARM_TEXT + 64];
+    int order_count;
+    char deadline[16];
 } YokiPetReminder;
 
 bool yokipet_alarms_commit(YokiPetApp *app, const YokiPetAlarms *changed);

@@ -1,4 +1,5 @@
 #include "../src/ui/nuklear_config.h"
+#include "../src/ui/reference_layout.h"
 #include "../src/ui/ui_paint_border.h"
 
 #include <stdio.h>
@@ -34,6 +35,18 @@ static int dashed_border_test(void) {
 
 int main(void) {
     if (dashed_border_test()) return 10;
+    for (int w = REFERENCE_MIN_WIDTH; w <= 520; ++w) {
+        if (tool_bounds((float)w, REF_FLIP_X).x < 48) return 11;
+        for (int i = 0; i < REF_TOOLS; ++i) {
+            struct nk_rect a = tool_bounds((float)w, i);
+            if (a.x < 0 || a.x + a.w > w) return 12;
+            for (int j = 0; j < i; ++j) {
+                struct nk_rect b = tool_bounds((float)w, j);
+                if (a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y)
+                    return 13;
+            }
+        }
+    }
     struct nk_context context;
     struct nk_font_atlas atlas;
     struct nk_draw_null_texture null_texture;

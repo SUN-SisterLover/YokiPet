@@ -1,6 +1,7 @@
 #include "runtime.h"
 #include "radial_menu.h"
-#include "../ui/quick_reference.h"
+#include "../ui/color_board.h"
+#include "../ui/web_search.h"
 #include "yokipet/preferences.h"
 
 #include <stdlib.h>
@@ -15,7 +16,7 @@ static int remaining_ms(uint64_t deadline, uint64_t now) {
 int yokipet_window_wait_timeout(const YokiPetApp *app, uint64_t now) {
     (void)now;
     if (!app) return 250;
-    int wait_ms = yokipet_reference_animating(app) ? 16 : 250;
+    int wait_ms = yokipet_color_board_needs_frame(app) || yokipet_web_needs_frame(app) ? 12 : 250;
     if (!app->config.window.visible || app->window_minimized) return wait_ms;
     if (app->dirty) wait_ms = 8;
     if (yokipet_preferences_needs_frame(app->preferences)) wait_ms = 4;

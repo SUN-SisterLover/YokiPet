@@ -75,12 +75,26 @@ typedef enum YokiPetReferenceAction {
     YOKIPET_REF_ZOOM_IN,
     YOKIPET_REF_ZOOM_OUT,
     YOKIPET_REF_ROTATE,
+    YOKIPET_REF_UNDO,
+    YOKIPET_REF_SNIP,
+    YOKIPET_REF_PAN_UP,
+    YOKIPET_REF_PAN_DOWN,
+    YOKIPET_REF_PAN_LEFT,
+    YOKIPET_REF_PAN_RIGHT,
     YOKIPET_REF_ACTION_COUNT
 } YokiPetReferenceAction;
 
 extern const char *const yokipet_reference_action_ids[YOKIPET_REF_ACTION_COUNT];
 
+typedef enum YokiPetDesktopShortcut {
+    YOKIPET_KEY_VISIBLE, YOKIPET_KEY_SETTINGS, YOKIPET_KEY_MIRROR,
+    YOKIPET_KEY_PASSTHROUGH, YOKIPET_KEY_TOP, YOKIPET_DESKTOP_KEY_COUNT
+} YokiPetDesktopShortcut;
+
 typedef struct YokiPetShortcutOptions {
+    bool desktop_global[YOKIPET_DESKTOP_KEY_COUNT];
+    char reference_switch[YOKIPET_SHORTCUT_CAP];
+    bool reference_global[YOKIPET_REF_ACTION_COUNT];
     char reference[YOKIPET_REF_ACTION_COUNT][YOKIPET_SHORTCUT_CAP];
     char visible_cat[YOKIPET_SHORTCUT_CAP];
     char visible_preferences[YOKIPET_SHORTCUT_CAP];

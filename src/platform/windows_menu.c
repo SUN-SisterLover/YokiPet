@@ -64,16 +64,12 @@ YokiPetMenuAction yokipet_platform_context_menu(YokiPetPlatform *platform,
         UINT flags = MF_STRING | (SDL_fabsf(labels->scale_percent - scale) < .5f ? MF_CHECKED : 0);
         AppendMenuW(sizes, flags, YOKIPET_MENU_SCALE_50 + i, label);
     }
-    menu_text(sizes, MF_STRING | MF_DISABLED | MF_GRAYED, 0,
-        labels->wheel_size_hint);
     const int opacities[] = {10,20,30,40,50,60,70,80,90,100};
     for (int i = 0; i < 10; ++i) {
         wchar_t label[16]; swprintf(label, 16, L"%d%%", opacities[i]);
         UINT flags = MF_STRING | (SDL_fabsf(labels->opacity_percent - opacities[i]) < .5f ? MF_CHECKED : 0);
         AppendMenuW(opacity, flags, YOKIPET_MENU_OPACITY_10 + i, label);
     }
-    menu_text(opacity, MF_STRING | MF_DISABLED | MF_GRAYED, 0,
-        labels->wheel_opacity_hint);
     for (size_t i = 0; i < labels->motion_count; ++i)
         menu_text(motions, MF_STRING, YOKIPET_MENU_MOTION_FIRST + i,
             labels->motion_names[i]);

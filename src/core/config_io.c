@@ -63,11 +63,23 @@ static void read_app(yyjson_val *obj, YokiPetAppOptions *value) {
     if (!yyjson_is_obj(obj)) return;
     value->autostart = get_bool(obj, "autostart", value->autostart);
     value->tray_visible = get_bool(obj, "trayVisible", value->tray_visible);
-    value->theme = parse_theme(get_string(obj, "theme"));
+    const char *theme = get_string(obj, "theme");
+    if (theme) value->theme = parse_theme(theme);
     value->language = parse_language(get_string(obj, "language"));
 }
+static const char *const desktop_key_ids[YOKIPET_DESKTOP_KEY_COUNT] = {
+    "visibleCat", "visiblePreference", "mirrorMode", "penetrable", "alwaysOnTop"
+};
+
 static void read_shortcuts(yyjson_val *obj, YokiPetShortcutOptions *value) {
     if (!yyjson_is_obj(obj)) return;
+    copy_string(value->reference_switch, sizeof(value->reference_switch), get_string(obj, "referenceSwitch"));
+    yyjson_val *desktop = yyjson_obj_get(obj, "desktopGlobal");
+    for (int i = 0; i < YOKIPET_DESKTOP_KEY_COUNT; ++i)
+        value->desktop_global[i] = get_bool(desktop, desktop_key_ids[i], false);
+    yyjson_val *global = yyjson_obj_get(obj, "referenceGlobal");
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i)
+        value->reference_global[i] = get_bool(global, yokipet_reference_action_ids[i], false);
     yyjson_val *reference = yyjson_obj_get(obj, "reference");
     for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i) {
         const char *binding = get_string(reference, yokipet_reference_action_ids[i]);
@@ -150,6 +162,13 @@ static void write_app(yyjson_mut_doc *doc, yyjson_mut_val *obj,
 }
 static void write_shortcuts(yyjson_mut_doc *doc, yyjson_mut_val *obj,
     const YokiPetShortcutOptions *value) {
+    yyjson_mut_obj_add_strcpy(doc, obj, "referenceSwitch", value->reference_switch);
+    yyjson_mut_val *desktop = yyjson_mut_obj_add_obj(doc, obj, "desktopGlobal");
+    for (int i = 0; i < YOKIPET_DESKTOP_KEY_COUNT; ++i)
+        yyjson_mut_obj_add_bool(doc, desktop, desktop_key_ids[i], value->desktop_global[i]);
+    yyjson_mut_val *global = yyjson_mut_obj_add_obj(doc, obj, "referenceGlobal");
+    for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i)
+        yyjson_mut_obj_add_bool(doc, global, yokipet_reference_action_ids[i], value->reference_global[i]);
     yyjson_mut_val *reference = yyjson_mut_obj_add_obj(doc, obj, "reference");
     for (int i = 0; i < YOKIPET_REF_ACTION_COUNT; ++i)
         yyjson_mut_obj_add_strcpy(doc, reference, yokipet_reference_action_ids[i], value->reference[i]);

@@ -12,12 +12,26 @@ typedef struct YokiPetApp YokiPetApp;
 typedef struct YokiPetPreferences YokiPetPreferences;
 typedef union SDL_Event SDL_Event;
 
+typedef struct YokiPetOrderDrag {
+    uint32_t id;
+    struct nk_vec2 origin;
+    int day_offset;
+    bool moved;
+    bool timer;
+} YokiPetOrderDrag;
+
 typedef struct YokiPetSchedulePage {
     YokiPetApp *app;
     YokiPetPreferences *host;
     bool initialized;
     int year;
     int month;
+    bool pool_collapsed;
+    int pool_first;
+    int week_lane[6];
+    YokiPetOrderDrag drag;
+    bool cancel_release;
+    struct nk_rect header_tabs, header_clock;
     bool dialog_open;
     uint64_t opened_ns;
     uint64_t closing_ns;
@@ -25,8 +39,10 @@ typedef struct YokiPetSchedulePage {
     char amount[24];
     int focus_field; /* 0 none, 1 title, 2 amount */
     bool name_error;
+    bool confirm_delete;
     int start_day;
     int end_day;
+    bool unscheduled;
     int color;
     int usage;
     bool free;
@@ -42,11 +58,13 @@ typedef struct YokiPetSchedulePage {
     struct nk_rect option_anchor;
     char option_name[YOKIPET_SCHEDULE_OPTION_NAME_CAP];
     uint32_t editing_id;
-    uint32_t open_entry_id;
+    uint32_t reveal_id; /* Show a newly scheduled order even in a paged week. */
     char details[YOKIPET_SCHEDULE_DETAILS_CAP];
     int progress;
     char draft_images[YOKIPET_SCHEDULE_IMAGE_CAP][YOKIPET_PATH_CAP];
     size_t draft_image_count;
+    bool new_image[YOKIPET_SCHEDULE_IMAGE_CAP];
+    bool scroll_to_images;
     unsigned int image_textures[YOKIPET_SCHEDULE_IMAGE_CAP];
     int image_widths[YOKIPET_SCHEDULE_IMAGE_CAP];
     int image_heights[YOKIPET_SCHEDULE_IMAGE_CAP];

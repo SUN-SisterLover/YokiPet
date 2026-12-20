@@ -32,8 +32,6 @@ static void context_menu(YokiPetApp *app) {
         tr(app, "composables.useAppMenu.labels.model", "Model"),
         tr(app, "composables.useAppMenu.labels.addModel", "Add Model"),
         tr(app, "composables.useAppMenu.labels.quitApp", "Exit"),
-        tr(app, "composables.useAppMenu.labels.overallSizeHint", "Scale the tool ring and PNG together."),
-        tr(app, "composables.useAppMenu.labels.wheelOpacityHint", "Ctrl+Wheel: opacity"),
         tr(app, "composables.useAppMenu.labels.motion", "Motions"),
         tr(app, "composables.useAppMenu.labels.expression", "Expressions"),
         model_names, NULL, NULL,

@@ -48,71 +48,68 @@ static void nav_label(struct nk_command_buffer *canvas, struct nk_rect bounds,
 
 static void tab_content(struct nk_command_buffer *canvas,
     struct nk_context *context, struct nk_rect tile, const char *label,
-    int icon, struct nk_color color, YokiPetUIIconDraw draw_icon,
-    void *icon_userdata) {
-    const struct nk_user_font *font = yokipet_ui_caption_font(context);
-    bool compact = tile.h < 64.0f;
-    float icon_size = compact ? 20.0f : 24.0f;
-    float icon_y = compact ? tile.y + 4.0f : tile.y + 5.0f;
-    if (tile.w < 80.0f)
-        icon_y = tile.y + (tile.h - icon_size) * .5f;
-    struct nk_rect icon_bounds = nk_rect(
-        tile.x + (tile.w - icon_size) * .5f, icon_y, icon_size, icon_size);
-    if (draw_icon) draw_icon(icon_userdata, canvas, icon, icon_bounds, color);
-    else yokipet_ui_fallback_icon(canvas, icon, tile, color);
-    if (tile.w >= 80.0f) {
-        struct nk_rect label_bounds = compact ? nk_rect(tile.x,
-            tile.y + tile.h - font->height - 3.0f, tile.w, font->height) :
-            nk_rect(tile.x, tile.y + 31.0f, tile.w, 36.0f);
-        nav_label(canvas, label_bounds, label, font, color);
-    } else if (nk_input_is_mouse_hovering_rect(&context->input, tile))
-        nk_tooltip(context, label);
+    int icon, struct nk_color color, struct nk_color icon_color,
+    YokiPetUIIconDraw draw_icon, void *icon_userdata) {
+    const struct nk_user_font *font = yokipet_ui_label_font(context);
+    float space = tile.w - 56;
+    int length = nk_strlen(label);
+    if (font->width(font->userdata,font->height,label,length) > space)
+        font = yokipet_ui_caption_font(context);
+    float w = font->width(font->userdata,font->height,label,length);
+    bool stacked = w > space;
+    float mid = tile.y + tile.h * .5f;
+    if (!stacked) {
+        float start = tile.x + (tile.w > 140 ? 24 : 16);
+        struct nk_rect image = nk_rect(start,mid-11,22,22);
+        if (draw_icon) draw_icon(icon_userdata,canvas,icon,image,icon_color);
+        else yokipet_ui_fallback_icon(canvas,icon,image,icon_color);
+        nk_draw_text(canvas,nk_rect(start+32,mid-font->height*.5f,
+            tile.x+tile.w-start-36,font->height),label,length,font,
+            nk_rgba(0,0,0,0),color);
+    } else {
+        bool two = w > tile.w-12;
+        if (!two && tile.h >= 46) {
+            struct nk_rect image = nk_rect(tile.x+tile.w*.5f-9,mid-19,18,18);
+            if (draw_icon) draw_icon(icon_userdata,canvas,icon,image,icon_color);
+            else yokipet_ui_fallback_icon(canvas,icon,image,icon_color);
+            mid += 9;
+        }
+        float h = two ? 2*font->height : font->height;
+        nav_label(canvas,nk_rect(tile.x+6,mid-h*.5f,tile.w-12,h),label,font,color);
+    }
 }
 
 void yokipet_ui_tabs(struct nk_context *context, const char *const *labels,
     const int *icons, int count, int *active, bool interactive, bool dark,
-    float available_height,
+    bool compact_spacing, float available_height,
     YokiPetUIIconDraw draw_icon, void *icon_userdata) {
     YokiPetUIPalette p = yokipet_ui_palette(dark);
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    float header_height = nk_window_get_content_region(context).w < 100.0f ?
-        118.0f : 148.0f;
-    float room = NK_MAX(1.0f, available_height - header_height);
-    float top_padding = NK_MIN(16.0f, NK_MAX(4.0f, room * .05f));
-    float row_height = 68.0f;
-    float gap = count > 1 ? NK_CLAMP(0.0f,
-        (room - top_padding - row_height * count) / (count - 1), 8.0f) : 0.0f;
-    if (top_padding + row_height * count > room)
-        row_height = NK_MAX(40.0f, (room - top_padding) / count);
+    float room = NK_MAX(1.f, available_height - 144.f);
+    float row_height = NK_CLAMP(40.f,room / count - 4.f,46.f);
+    float gap = count > 1 ? NK_CLAMP(0.f,(room - row_height*count) / count,
+        compact_spacing ? 4.f : 6.f) : 0.f;
     for (int i = 0; i < count; ++i) {
         struct nk_rect bounds;
-        nk_layout_row_dynamic(context, row_height, 1);
+        nk_layout_row_dynamic(context, row_height + gap, 1);
         if (nk_widget(&bounds, context) == NK_WIDGET_INVALID) continue;
-        struct nk_rect hit = nk_rect(bounds.x + 10, bounds.y + 1,
-            bounds.w - 20, bounds.h - 1);
-        hit.y += top_padding + i * gap;
-        bool hover = interactive &&
-            nk_input_is_mouse_hovering_rect(&context->input, hit);
+        struct nk_rect hit = nk_rect(bounds.x+13,bounds.y+gap*.5f,bounds.w-34,row_height);
+        bool hover = interactive && nk_input_is_mouse_hovering_rect(&context->input,hit);
         bool selected = *active == i;
-        char selection_id[32], hover_id[32];
-        snprintf(selection_id, sizeof(selection_id), "sidebar-active-%d", i);
-        snprintf(hover_id, sizeof(hover_id), "sidebar-hover-%d", i);
-        float weight = yokipet_ui_animate_eased(context, selection_id,
-            selected ? 1.0f : 0.0f, 200.0f, YOKIPET_UI_EASE_SWIFT);
-        float hover_weight = yokipet_ui_animate_eased(context, hover_id,
-            hover ? 1.0f : 0.0f, 200.0f, YOKIPET_UI_EASE_SWIFT);
-        struct nk_rect tile = hit;
-        tile.y -= hover_weight;
-        if (hover) nk_fill_rect(canvas, tile, 8, p.hover);
-        if (selected && p.effects) yokipet_ui_paint_shadow(context,
-            tile, 8, 0, 5, 14, 0,
-            nk_rgba(p.pink.r, p.pink.g, p.pink.b, 89));
-        if (weight > 0.0f) nk_fill_rect(canvas, tile, 8,
-            nk_rgba(p.pink.r, p.pink.g, p.pink.b, (nk_byte)(255 * weight)));
-        struct nk_color color = selected ? nk_rgb(255, 255, 255) :
-            (hover ? p.accent : p.muted);
-        tab_content(canvas, context, tile, labels[i],
-            icons ? icons[i] : i, color, draw_icon, icon_userdata);
+        char id[32];
+        snprintf(id,sizeof(id),"sidebar-hover-%d",i);
+        struct nk_rect tile = yokipet_ui_bounce(context,id,hit,hover);
+        snprintf(id,sizeof(id),"sidebar-active-%d",i);
+        float amount = yokipet_ui_animate_eased(context,id,selected ? 1.f : 0.f,
+            175.f,YOKIPET_UI_EASE_STANDARD);
+        if (amount > .001f || hover)
+            yokipet_ui_paint_rounded_surface(context,tile,13,
+                yokipet_ui_color_mix(hover ? p.hover : p.surface,p.selection,amount));
+        struct nk_color active_ink = p.effects ? p.accent : p.accent_text;
+        struct nk_color color = selected ? active_ink : (hover ? p.violet : p.text);
+        tab_content(canvas,context,tile,labels[i],icons ? icons[i] : i,
+            color,selected ? active_ink : (hover ? p.violet : p.lavender),
+            draw_icon,icon_userdata);
         if (hover) yokipet_ui_cursor_hover_rect(context, hit,
             YOKIPET_UI_CURSOR_POINTER);
         if (hover && nk_input_is_mouse_click_in_rect(&context->input,

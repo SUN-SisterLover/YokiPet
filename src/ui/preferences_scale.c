@@ -93,12 +93,12 @@ static void font_paths(YokiPetPreferences *value, PreferenceFonts *fonts) {
     if (!fonts->heading) fonts->heading = fonts->body;
     if (!fonts->heading_fallback) fonts->heading_fallback = fonts->body_fallback;
     if (!value->app->i18n) return;
-    yokipet_i18n_glyph_ranges(value->app->i18n, value->glyph_ranges,
-        sizeof(value->glyph_ranges) / sizeof(value->glyph_ranges[0]));
-    yokipet_preferences_model_glyphs(value->app, value->glyph_ranges,
-        sizeof(value->glyph_ranges) / sizeof(value->glyph_ranges[0]));
-    yokipet_preferences_schedule_glyphs(&value->schedule, value->glyph_ranges,
-        sizeof(value->glyph_ranges) / sizeof(value->glyph_ranges[0]));
+    yokipet_i18n_glyph_ranges(value->app->i18n, value->glyph_ranges, YOKIPET_PREF_BASE_RANGE_CAP);
+    yokipet_preferences_model_glyphs(value->app, value->glyph_ranges, YOKIPET_PREF_BASE_RANGE_CAP);
+    yokipet_preferences_schedule_glyphs(&value->schedule, value->glyph_ranges, YOKIPET_PREF_BASE_RANGE_CAP);
+#ifdef _WIN32
+    yokipet_preferences_shortcut_glyphs(value, false);
+#endif
     fonts->ranges = value->glyph_ranges;
 }
 
@@ -157,6 +157,22 @@ static bool create_window(YokiPetPreferences *value, int width, int height,
     return value->window != NULL;
 }
 
+bool yokipet_preferences_init_renderer(YokiPetPreferences *value,
+    float layout_scale, float raster_scale) {
+    PreferenceFonts fonts;
+    font_paths(value, &fonts);
+    YokiPetError error = {0};
+    if (!yokipet_ui_init(&value->ui, value->window, fonts.body,
+        fonts.body_fallback, fonts.body_korean_fallback, fonts.heading,
+        fonts.heading_fallback, fonts.heading_korean_fallback, fonts.ranges,
+        layout_scale, raster_scale, &error)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", error.message);
+        return false;
+    }
+    value->ui_initialized = true;
+    return true;
+}
+
 bool yokipet_preferences_open_window(YokiPetPreferences *value) {
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_BORDERLESS |
         SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
@@ -204,17 +220,7 @@ bool yokipet_preferences_open_window(YokiPetPreferences *value) {
         context_ready = attach_gl_context(value);
     }
     if (!context_ready) return false;
-    PreferenceFonts fonts;
-    font_paths(value, &fonts);
-    YokiPetError error = {0};
-    if (!yokipet_ui_init(&value->ui, value->window, fonts.body,
-        fonts.body_fallback, fonts.body_korean_fallback, fonts.heading,
-        fonts.heading_fallback, fonts.heading_korean_fallback, fonts.ranges,
-        layout_scale, raster_scale, &error)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", error.message);
-        return false;
-    }
-    value->ui_initialized = true;
+    if (!yokipet_preferences_init_renderer(value,layout_scale,raster_scale)) return false;
     SDL_SetWindowHitTest(value->window, preference_hit_test, value);
     // Keep the settings window above the always-on-top pet while it is open.
     SDL_SetWindowAlwaysOnTop(value->window, true);

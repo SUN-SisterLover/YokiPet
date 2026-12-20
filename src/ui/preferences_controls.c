@@ -139,22 +139,18 @@ static double stepper(struct nk_context *context, const char *id,
     float plus_amount = yokipet_ui_animate_eased(context, plus_id,
         plus_hover && value < maximum ? 1.0f : 0.0f, 150,
         YOKIPET_UI_EASE_STANDARD);
-    nk_fill_rect(canvas, bounds, 11, p.field);
-    if (minus_amount > 0) nk_fill_rect(canvas, minus, 10,
-        yokipet_ui_color_mix(p.field, p.accent, minus_amount));
-    if (plus_amount > 0) nk_fill_rect(canvas, plus, 10,
-        yokipet_ui_color_mix(p.field, p.accent, plus_amount));
-    nk_stroke_rect(canvas, bounds, 11, 1.0f,
-        yokipet_ui_color_mix(p.border_subtle, p.accent, hover_amount));
-    struct nk_color minus_color = value <= minimum ? p.border_subtle :
-        yokipet_ui_color_mix(p.muted, nk_rgb(255, 255, 255), minus_amount);
-    struct nk_color plus_color = value >= maximum ? p.border_subtle :
-        yokipet_ui_color_mix(p.muted, nk_rgb(255, 255, 255), plus_amount);
+    yokipet_ui_paint_panel(context,bounds,12,p.field,
+        yokipet_ui_color_mix(p.border_subtle,p.border,hover_amount));
     float cy = bounds.y + bounds.h * .5f;
-    nk_stroke_line(canvas, minus.x + 13, cy, minus.x + 27, cy, 2, minus_color);
-    nk_stroke_line(canvas, plus.x + 13, cy, plus.x + 27, cy, 2, plus_color);
-    nk_stroke_line(canvas, plus.x + 20, cy - 7,
-        plus.x + 20, cy + 7, 2, plus_color);
+    yokipet_ui_paint_rounded_surface(context,nk_rect(minus.x+4,cy-14,28,28),10,
+        yokipet_ui_color_mix(p.hover_pink,p.selection,minus_amount));
+    yokipet_ui_paint_rounded_surface(context,nk_rect(plus.x+4,cy-14,28,28),10,
+        yokipet_ui_color_mix(p.hover_pink,p.selection,plus_amount));
+    struct nk_color minus_color = value <= minimum ? p.border : p.accent;
+    struct nk_color plus_color = value >= maximum ? p.border : p.accent;
+    nk_stroke_line(canvas, minus.x+12,cy,minus.x+24,cy,1.7f,minus_color);
+    nk_stroke_line(canvas, plus.x+12,cy,plus.x+24,cy,1.7f,plus_color);
+    nk_stroke_line(canvas, plus.x+18,cy-6,plus.x+18,cy+6,1.7f,plus_color);
     char number[32];
     if (integer) snprintf(number, sizeof(number), "%.0f", value);
     else if (step < .1) snprintf(number, sizeof(number), "%.2f", value);
@@ -205,10 +201,10 @@ bool yokipet_pref_control_slider(struct nk_context *context, const char *id,
         bounds.y + 2.0f, 220.0f, bounds.h - 4.0f);
     YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    struct nk_rect value_box = nk_rect(bounds.x + bounds.w - 49,
-        bounds.y, 49, bounds.h);
-    struct nk_rect track = nk_rect(bounds.x + 2,
-        bounds.y + bounds.h * .5f - 3, 154, 6);
+    struct nk_rect value_box = nk_rect(bounds.x + bounds.w - 54,
+        bounds.y, 54, bounds.h);
+    struct nk_rect track = nk_rect(bounds.x + 6,
+        bounds.y + bounds.h * .5f - 3, 140, 6);
     struct nk_rect hit = nk_rect(track.x - 3, bounds.y,
         track.w + 6, bounds.h);
     bool hover = nk_input_is_mouse_hovering_rect(&context->input, hit);
@@ -240,22 +236,21 @@ bool yokipet_pref_control_slider(struct nk_context *context, const char *id,
         NK_BUTTON_DOUBLE, value_box))
         *value = NK_CLAMP(minimum, default_value, maximum);
     float ratio = (*value - minimum) / (maximum - minimum);
-    nk_fill_rect(canvas, track, 3, p.field);
-    nk_fill_rect(canvas, nk_rect(track.x, track.y, track.w * ratio, track.h),
-        3, p.accent);
+    yokipet_ui_paint_rounded_surface(context,track,3,p.hover_pink);
+    yokipet_ui_paint_rounded_surface(context,nk_rect(track.x,track.y,track.w*ratio,track.h),
+        3,p.pink);
     float thumb_x = track.x + track.w * ratio;
-    float thumb_width = 4.0f + 4.0f * hover_amount;
-    float thumb_rounding = thumb_width * .5f;
-    struct nk_rect thumb = nk_rect(thumb_x - thumb_width * .5f,
-        track.y - 9, thumb_width, 24);
-    if (p.effects) yokipet_ui_paint_shadow(context, thumb, thumb_rounding,
-        0, 1, 4.0f + 3.0f * hover_amount, 0,
-        nk_rgba(p.accent.r, p.accent.g, p.accent.b, 89));
-    nk_fill_rect(canvas, thumb, thumb_rounding, p.accent);
-    nk_fill_rect(canvas, value_box, 8, p.field);
-    nk_stroke_rect(canvas, value_box, 8, 1, p.border_subtle);
+    float r = 8.f + roundf(2.f * hover_amount);
+    float center_y = track.y + track.h * .5f;
+    struct nk_rect thumb = nk_rect(thumb_x-r,center_y-r,2*r,2*r);
+    if (p.effects) yokipet_ui_paint_shadow(context,thumb,r,0,2,5,0,p.shadow);
+    yokipet_ui_paint_rounded_surface(context,thumb,r,p.pink_hover);
+    yokipet_ui_paint_rounded_surface(context,nk_rect(thumb.x+3,thumb.y+3,
+        thumb.w-6,thumb.h-6),r-3,p.accent_text);
+    yokipet_ui_paint_rounded_surface(context,value_box,12,
+        value_hover ? p.selection : p.hover_pink);
     char number[24]; snprintf(number, sizeof(number), "%.0f%%", *value);
-    centered(canvas, value_box, number, yokipet_ui_body_font(context), p.text);
+    centered(canvas, value_box, number, yokipet_ui_caption_font(context), p.accent);
     if (hover || value_hover) yokipet_ui_cursor_hover_rect(context,
         hover ? hit : value_box,
         hover ? YOKIPET_UI_CURSOR_RESIZE_EW :

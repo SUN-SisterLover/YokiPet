@@ -13,6 +13,28 @@ function(yokipet_require_dependency_header variable header guidance)
   endif()
 endfunction()
 
+# Decode only the user-selected CSP pairing region, entirely offline.
+if(WIN32)
+  if(YOKIPET_FETCH_DEPS)
+    FetchContent_Declare(quirc
+      URL https://codeload.github.com/dlbeer/quirc/tar.gz/92ebeb5430247769c13c7836e6855fd75b75c850
+      URL_HASH SHA256=8a4e32f6bcc16486529080e1fcb77ebebb4c66d55da61829bd976f8f3521822b)
+    FetchContent_MakeAvailable(quirc)
+    add_library(yokipet_quirc STATIC
+      ${quirc_SOURCE_DIR}/lib/quirc.c ${quirc_SOURCE_DIR}/lib/decode.c
+      ${quirc_SOURCE_DIR}/lib/identify.c ${quirc_SOURCE_DIR}/lib/version_db.c)
+    target_include_directories(yokipet_quirc SYSTEM PUBLIC ${quirc_SOURCE_DIR}/lib)
+    target_compile_definitions(yokipet_quirc PRIVATE _USE_MATH_DEFINES)
+  else()
+    find_path(YOKIPET_QUIRC_INCLUDE_DIR NAMES quirc.h REQUIRED)
+    find_library(YOKIPET_QUIRC_LIBRARY NAMES quirc REQUIRED)
+    add_library(yokipet_quirc UNKNOWN IMPORTED)
+    set_target_properties(yokipet_quirc PROPERTIES
+      IMPORTED_LOCATION "${YOKIPET_QUIRC_LIBRARY}"
+      INTERFACE_INCLUDE_DIRECTORIES "${YOKIPET_QUIRC_INCLUDE_DIR}")
+  endif()
+endif()
+
 if(YOKIPET_FETCH_DEPS)
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
   set(SDL_STATIC ON CACHE BOOL "" FORCE)

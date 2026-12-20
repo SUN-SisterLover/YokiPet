@@ -1,4 +1,33 @@
 #include "reference_snip.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <dwmapi.h>
+#endif
+
+/* A hidden HWND can still be fading on the composited desktop. Suppress the
+   transition on this window only and present zero alpha before hiding it.
+   The screen grab also flushes the compositor after the hide. */
+bool yokipet_snip_hide(SDL_Window *window) {
+#ifdef _WIN32
+    HWND hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+        SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+    if (!hwnd) return false;
+    BOOL disable = TRUE;
+    bool instant = SUCCEEDED(DwmSetWindowAttribute(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED,
+        &disable, sizeof(disable)));
+    bool transparent = SDL_SetWindowOpacity(window, 0.f);
+    if (transparent) transparent = SUCCEEDED(DwmFlush());
+    if (!instant && !transparent) return false;
+#else
+    SDL_SetWindowOpacity(window, 0.f);
+#endif
+    if (!SDL_HideWindow(window) || !SDL_SyncWindow(window) ||
+        !(SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN)) return false;
+#ifdef _WIN32
+    if (IsWindowVisible(hwnd)) return false;
+#endif
+    return true;
+}
 
 #ifdef __APPLE__
 #include "yokipet/image.h"
@@ -59,10 +88,7 @@ void yokipet_snip_destroy(YokiPetSnip *s) {
 #else
 
 #ifdef _WIN32
-#include <windows.h>
-#include <dwmapi.h>
-
-static SDL_Surface *grab_desktop(SDL_Window *owner, SDL_Rect *bounds) {
+SDL_Surface *yokipet_grab_desktop(SDL_Window *owner, SDL_Rect *bounds) {
     (void)owner;
     *bounds = (SDL_Rect){GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
         GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN)};
@@ -103,7 +129,7 @@ static Uint8 channel(unsigned long pixel, unsigned long mask) {
     while (!(mask & 1)) { pixel >>= 1; mask >>= 1; }
     return (Uint8)((pixel & mask) * 255 / mask);
 }
-static SDL_Surface *grab_desktop(SDL_Window *owner, SDL_Rect *bounds) {
+SDL_Surface *yokipet_grab_desktop(SDL_Window *owner, SDL_Rect *bounds) {
     Display *d = SDL_GetPointerProperty(SDL_GetWindowProperties(owner), SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
     if (!d) { SDL_SetError("Screen capture requires X11"); return NULL; }
     XSync(d, False);
@@ -165,7 +191,7 @@ YokiPetSnip *yokipet_snip_start(SDL_Window *owner) {
     YokiPetSnip *s = SDL_calloc(1, sizeof(*s));
     if (!s) return NULL;
     SDL_Rect bounds;
-    s->desktop = grab_desktop(owner, &bounds);
+    s->desktop = yokipet_grab_desktop(owner, &bounds);
     if (!s->desktop) goto fail;
     s->overlay = SDL_CreateWindow("YokiPet - Screen Selection", bounds.w, bounds.h,
         SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALWAYS_ON_TOP | SDL_WINDOW_UTILITY | SDL_WINDOW_HIDDEN);

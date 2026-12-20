@@ -49,6 +49,11 @@ bool yokipet_preferences_import_open(YokiPetImportDialog *dialog,
 bool yokipet_preferences_import_is_open(const YokiPetImportDialog *dialog);
 bool yokipet_preferences_import_event(YokiPetImportDialog *dialog,
     YokiPetApp *app, const SDL_Event *event);
-bool yokipet_preferences_open_sound_dialog(YokiPetApp *app, SDL_Window *parent);
+typedef enum YokiPetFilePurpose {
+    YOKIPET_FILE_MODEL, YOKIPET_FILE_ORDER_IMAGE, YOKIPET_FILE_SOUND
+} YokiPetFilePurpose;
+bool yokipet_preferences_pick_file(YokiPetImportDialog *dialog,
+    SDL_Window *window, YokiPetFilePurpose purpose, Uint64 draft);
+void yokipet_preferences_apply_sound(YokiPetApp *app, const char *path);
 
 #endif

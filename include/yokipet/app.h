@@ -17,6 +17,14 @@ typedef struct YokiPetI18n YokiPetI18n;
 typedef struct YokiPetRadialMenu YokiPetRadialMenu;
 typedef struct YokiPetAudio YokiPetAudio;
 
+/* One linked stopwatch. Only the part after saved_ms is still owed to the order. */
+typedef struct YokiPetWorkSession {
+    uint32_t order_id;
+    uint64_t saved_ms;
+    uint64_t checkpoint_ms;
+    bool save_failed;
+} YokiPetWorkSession;
+
 typedef struct YokiPetApp {
     YokiPetConfig config;
     YokiPetInputState input;
@@ -24,11 +32,15 @@ typedef struct YokiPetApp {
     YokiPetModelCatalog models;
     YokiPetSchedule schedule;
     YokiPetAlarms alarms;
+    bool schedule_load_failed;
+    bool alarms_load_failed;
     YokiPetTimer timer;
+    YokiPetWorkSession work;
     YokiPetTimerBar timer_bar;
     bool timer_replace_digits;
     struct YokiPetAlarmPopup *alarm_popup;
     uint64_t alarm_check_ms;
+    uint64_t hotkey_hint_until_ms;
     char alarms_path[YOKIPET_PATH_CAP];
     YokiPetI18n *i18n;
     YokiPetPlatform platform;
@@ -37,6 +49,9 @@ typedef struct YokiPetApp {
     YokiPetTray *tray;
     YokiPetRadialMenu *radial;
     struct YokiPetReference *references;
+    struct YokiPetColorPicker *color_picker;
+    struct YokiPetColorBoard *color_board;
+    struct YokiPetWebSearch *web_search;
     YokiPetPreferences *preferences;
     YokiPetPreferences *studio;
     SDL_Window *window;

@@ -8,6 +8,7 @@
 #include "ui_animation.h"
 #include "ui_catime.h"
 #include "ui_native_theme.h"
+#include "studio_ui.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
 #include <stdlib.h>
@@ -82,10 +83,12 @@ bool yokipet_preferences_has_focus(const YokiPetPreferences *value) {
 }
 void yokipet_preferences_close(YokiPetPreferences *value) {
     if (!value || !value->window) return;
+    value->conflicts_checked = false;
     yokipet_preferences_live_resize_uninstall(value);
     yokipet_preferences_shortcut_cancel(value);
     if (value->gl_context) SDL_GL_MakeCurrent(value->window, value->gl_context);
     if (!value->studio) yokipet_preferences_adjust_dialog_clear(value->app);
+    value->pending_delete_id = 0;
     yokipet_schedule_dialog_clear(&value->schedule);
     yokipet_schedule_font_reset(&value->schedule.font);
     if (value->ui_initialized && value->input_active)
@@ -139,7 +142,8 @@ void yokipet_preferences_adjust_model(YokiPetApp *app, const char *id) {
 }
 bool yokipet_preferences_open_sound(YokiPetApp *app) {
     return app && app->preferences &&
-        yokipet_preferences_open_sound_dialog(app, app->preferences->window);
+        yokipet_preferences_pick_file(app->preferences->import_dialog,
+            app->preferences->window, YOKIPET_FILE_SOUND, 0);
 }
 bool yokipet_preferences_visible(const YokiPetPreferences *value) { return value && value->window; }
 bool yokipet_preferences_needs_frame(const YokiPetPreferences *value) {
@@ -195,6 +199,11 @@ void yokipet_preferences_drag_tick(YokiPetPreferences *value) {
 
 static bool chrome_event(YokiPetPreferences *value, const SDL_Event *event) {
     if (event->type == SDL_EVENT_KEY_DOWN && event->key.key == SDLK_ESCAPE) {
+        if (value->pending_delete_id) {
+            value->pending_delete_id = 0;
+            value->render_dirty = true;
+            return true;
+        }
         if (yokipet_preferences_adjust_dialog_active(value->app)) {
             yokipet_preferences_adjust_dialog_close(value->app, false);
             value->render_dirty = true;
@@ -214,8 +223,9 @@ static bool chrome_event(YokiPetPreferences *value, const SDL_Event *event) {
         int width = 0;
         SDL_GetWindowSize(value->window, &width, NULL);
         float scale = value->ui.layout_scale > 0.0f ? value->ui.layout_scale : 1.0f;
-        if (!yokipet_ui_title_drag_hit(event->button.x / scale,
-            event->button.y / scale, width / scale)) return false;
+        float x = event->button.x / scale, y = event->button.y / scale;
+        if (value->studio ? !yokipet_studio_drag_hit(value,x,y,width / scale) :
+            !yokipet_ui_title_drag_hit(x,y,width / scale)) return false;
         SDL_GetWindowPosition(value->window, &value->drag_window_x,
             &value->drag_window_y);
         SDL_GetGlobalMouseState(&value->drag_pointer_x, &value->drag_pointer_y);
@@ -256,6 +266,8 @@ bool yokipet_preferences_event(YokiPetPreferences *value, const SDL_Event *event
     if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
         if (value->chrome_dragging) SDL_CaptureMouse(false);
         value->chrome_dragging = false;
+        value->pending_delete_id = 0;
+        value->render_dirty = true;
         yokipet_pref_controls_reset(&value->ui.context);
     }
     if (value->app->smoke_input_audit && (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
@@ -267,9 +279,10 @@ bool yokipet_preferences_event(YokiPetPreferences *value, const SDL_Event *event
         return true;
     }
     if (event->type == SDL_EVENT_DROP_FILE) {
-        if (value->studio && value->page != 0) return true;
-        if (value->studio && yokipet_schedule_drop_file(&value->schedule,
-            event->drop.data)) return true;
+        if (value->studio) {
+            if (value->page == 0) yokipet_schedule_drop_file(&value->schedule, event->drop.data);
+            return true;
+        }
         yokipet_preferences_import_path(value->app, value->window, event->drop.data);
         return true;
     }

@@ -20,15 +20,34 @@ typedef struct FormStyle {
 } FormStyle;
 static struct nk_context *section_context;
 static bool section_first;
+/* Use the same UTF-8 line breaks to reserve space and to draw, including
+ * CJK text that has no spaces between words. */
+static int detail_line(const struct nk_user_font *font, const char *text,
+    int length, float width) {
+    int last_space = 0, pos = 0;
+    float used = 0;
+    while (pos < length) {
+        nk_rune rune;
+        int bytes = nk_utf_decode(text + pos, &rune, length - pos);
+        if (bytes < 1) bytes = 1;
+        if (text[pos] == '\n') return pos + 1;
+        used += font->width(font->userdata, font->height, text + pos, bytes);
+        if (pos && used > width) return last_space ? last_space : pos;
+        if (text[pos] == ' ') last_space = pos + bytes;
+        /* After a CJK character a line can break even with an earlier space. */
+        if (rune >= 0x2e80) last_space = pos + bytes;
+        pos += bytes;
+    }
+    return pos;
+}
 static int detail_lines(const struct nk_context *context, const char *text) {
-    if (!text || !text[0]) return 0;
+    if (!text || !*text) return 0;
     const struct nk_user_font *font = yokipet_ui_caption_font(context);
-    float width = nk_window_get_content_region(context).w - 310.0f;
-    if (width < 220.0f) width = 220.0f;
-    float measured = font->width(font->userdata, font->height,
-        text, nk_strlen(text));
-    int lines = (int)(measured / width) + 1;
-    return NK_CLAMP(1, lines, 3);
+    const float width = nk_window_get_content_region(context).w - 26.0f - 12.0f;
+    int lines = 0, length = nk_strlen(text);
+    for (int pos = 0; pos < length; ++lines)
+        pos += detail_line(font, text + pos, length - pos, width);
+    return lines;
 }
 static void restore_style(struct nk_context *context, const FormStyle *saved) {
     context->style.window.fixed_background = saved->background;
@@ -50,13 +69,18 @@ static bool form_begin(struct nk_context *context, const char *id,
     context->style.window.fixed_background = nk_style_item_color(clear);
     context->style.window.background = clear;
     context->style.window.group_border_color = clear;
-    context->style.window.group_padding = nk_vec2(13, 11);
+    context->style.window.group_padding = nk_vec2(13, 8);
     context->style.window.spacing = nk_vec2(8, 3);
     context->style.window.group_border = 0;
-    float height = lines ? 92.0f : 76.0f;
-    if (section_context == context && section_first && !lines) height = 69.0f;
+    float height = lines ? 75.0f + 22.0f * (lines - 1) : 54.0f;
+    if (section_context == context && section_first && !lines) height = 52.0f;
     if (section_context == context) section_first = false;
     nk_layout_row_dynamic(context, height, 1);
+    struct nk_rect row = nk_widget_bounds(context);
+    if (nk_input_is_mouse_hovering_rect(&context->input,row)) {
+        YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
+        if (p.effects) yokipet_ui_paint_rounded_surface(context,row,13,p.hover);
+    }
     if (!nk_group_begin(context, id, NK_WINDOW_NO_SCROLLBAR)) {
         restore_style(context, saved);
         return false;
@@ -67,16 +91,13 @@ static void form_end(struct nk_context *context, const FormStyle *saved) {
     nk_group_end(context);
     restore_style(context, saved);
 }
-static float left_width(struct nk_context *context) {
-    return NK_MAX(220.0f, nk_window_get_content_region(context).w - 228.0f);
-}
 static void form_title_sized(struct nk_context *context, const char *title,
     float control_width) {
     float available = nk_window_get_content_region(context).w;
-    float left = NK_MAX(220.0f, available - control_width - 8.0f);
+    float left = NK_MAX(96.0f, available - control_width - 8.0f);
     nk_layout_row_begin(context, NK_STATIC, 36, 2);
     nk_layout_row_push(context, left);
-    nk_style_push_font(context, yokipet_ui_label_font(context));
+    nk_style_push_font(context, yokipet_ui_body_font(context));
     struct nk_vec2 text_padding = context->style.text.padding;
     context->style.text.padding.x += 5.0f;
     nk_label(context, title, NK_TEXT_LEFT);
@@ -91,48 +112,56 @@ static void description(struct nk_context *context, const char *text,
     int lines) {
     if (!lines) return;
     YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
-    float left = left_width(context);
-    nk_layout_row_begin(context, NK_STATIC, 22.0f * lines, 2);
-    nk_layout_row_push(context, left);
-    nk_style_push_font(context, yokipet_ui_caption_font(context));
-    struct nk_vec2 text_padding = context->style.text.padding;
-    context->style.text.padding.x += 5.0f;
-    nk_label_colored_wrap(context, text, p.muted);
-    context->style.text.padding = text_padding;
-    nk_style_pop_font(context);
-    nk_layout_row_push(context, NK_MAX(1.0f,
-        nk_window_get_content_region(context).w - left - 8.0f));
-    nk_spacing(context, 1);
-    nk_layout_row_end(context);
+    nk_layout_row_dynamic(context, 22.0f * lines, 1);
+    struct nk_rect row;
+    if (nk_widget(&row, context) == NK_WIDGET_INVALID) return;
+    const struct nk_user_font *font = yokipet_ui_caption_font(context);
+    struct nk_rect line = nk_rect(row.x + 5, row.y, row.w - 10, 22);
+    int length = nk_strlen(text);
+    for (int pos = 0; pos < length; line.y += 22) {
+        int bytes = detail_line(font, text + pos, length - pos, line.w - 2);
+        int visible = bytes;
+        while (visible && (text[pos + visible - 1] == ' ' ||
+            text[pos + visible - 1] == '\n')) --visible;
+        if (visible) nk_draw_text(nk_window_get_canvas(context), line, text + pos,
+            visible, font, nk_rgba(0,0,0,0), p.muted);
+        pos += bytes;
+    }
 }
 static bool secondary_button(struct nk_context *context, const char *label) {
     YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
-    struct nk_style_button style = context->style.button;
-    style.normal = nk_style_item_color(p.field);
-    style.hover = nk_style_item_color(p.selection);
-    style.active = nk_style_item_color(p.selection);
-    style.border_color = p.border_subtle;
-    style.border = 1;
-    style.rounding = 10;
-    style.text_normal = p.text;
-    style.text_hover = p.accent;
-    style.text_active = p.accent;
-    struct nk_rect bounds = nk_widget_bounds(context);
-    if (nk_input_is_mouse_hovering_rect(&context->input, bounds))
-        yokipet_ui_cursor_hover_rect(context, bounds, YOKIPET_UI_CURSOR_POINTER);
-    return nk_button_label_styled(context, &style, label) != 0;
+    struct nk_rect bounds;
+    if (nk_widget(&bounds,context) == NK_WIDGET_INVALID) return false;
+    bool hover = nk_input_is_mouse_hovering_rect(&context->input,bounds);
+    if (hover) yokipet_ui_cursor_hover_rect(context,bounds,YOKIPET_UI_CURSOR_POINTER);
+    char id[96];
+    snprintf(id,sizeof(id),"secondary-%u-%s",(unsigned)context->current->name,label);
+    struct nk_rect face = yokipet_ui_bounce(context,id,bounds,hover);
+    struct nk_color ink = yokipet_ui_button_face(context,face,p,BTN_LILAC,hover,1.f);
+    struct nk_command_buffer *canvas = nk_window_get_canvas(context);
+    const struct nk_user_font *font = yokipet_ui_label_font(context);
+    int length = nk_strlen(label);
+    float w = font->width(font->userdata,font->height,label,length);
+    if (w > bounds.w-12) {
+        font = yokipet_ui_caption_font(context);
+        w = font->width(font->userdata,font->height,label,length);
+    }
+    nk_draw_text(canvas,nk_rect(bounds.x+NK_MAX(0.f,(bounds.w-w)*.5f),
+        bounds.y+(bounds.h-font->height)*.5f,NK_MIN(bounds.w,w+1),font->height),
+        label,length,font,nk_rgba(0,0,0,0),ink);
+    return hover && nk_input_is_mouse_click_in_rect(&context->input,NK_BUTTON_LEFT,bounds);
 }
 void yokipet_pref_section(struct nk_context *context, const char *title) {
     section_context = context; section_first = true;
     struct nk_rect bounds;
-    nk_layout_row_dynamic(context, 22, 1);
+    nk_layout_row_dynamic(context, 28, 1);
     if (nk_widget(&bounds, context) == NK_WIDGET_INVALID) return;
     YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    nk_fill_rect(canvas, nk_rect(bounds.x, bounds.y + 2, 4, 18), 2, p.pink);
+    yokipet_ui_paint_rounded_surface(context,nk_rect(bounds.x,bounds.y+10,8,8),4,p.lavender);
     const struct nk_user_font *font = yokipet_ui_label_font(context);
-    struct nk_rect text = nk_rect(bounds.x + 14,
-        bounds.y + (bounds.h - font->height) * .5f, bounds.w - 14, font->height);
+    struct nk_rect text = nk_rect(bounds.x + 18,
+        bounds.y + (bounds.h - font->height) * .5f, bounds.w - 18, font->height);
     nk_draw_text(canvas, text, title, nk_strlen(title), font,
         nk_rgba(0, 0, 0, 0), p.text);
 }
@@ -201,6 +230,8 @@ int yokipet_pref_edit(struct nk_context *context, const char *id,
     const struct nk_user_font *font = yokipet_ui_body_font(context);
     float width = font->width(font->userdata, font->height, shown, nk_strlen(shown));
     float control_width = NK_CLAMP(180.0f, width + 64.0f, 260.0f);
+    float available = nk_window_get_content_region(context).w;
+    control_width = NK_MIN(control_width, NK_MAX(115.0f, available - 152.0f));
     form_title_sized(context, title, control_width);
     struct nk_rect bounds;
     if (nk_widget(&bounds, context) == NK_WIDGET_INVALID) {
@@ -215,22 +246,12 @@ int yokipet_pref_edit(struct nk_context *context, const char *id,
     float hover_amount = yokipet_ui_animate_eased(context, hover_id,
         hover ? 1.0f : 0.0f, 200, YOKIPET_UI_EASE_STANDARD);
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    nk_fill_rect(canvas, bounds, 10, recording ? p.hover_pink :
-        yokipet_ui_color_mix(p.field, p.hover, hover_amount));
-    nk_stroke_rect(canvas, bounds, 10, recording ? 2.0f : 1.0f,
-        recording ? p.pink : yokipet_ui_color_mix(
-        p.border_subtle, p.accent, hover_amount));
-    if (recording) {
-        float phase = (float)(SDL_GetTicksNS() % 1500000000ULL) /
-            1500000000.0f;
-        float pulse = .5f - .5f * cosf(phase * 6.2831853f);
-        struct nk_rect glow = nk_rect(bounds.x - pulse * 5,
-            bounds.y - pulse * 5, bounds.w + pulse * 10,
-            bounds.h + pulse * 10);
-        nk_stroke_rect(canvas, glow, 12, 2,
-            nk_rgba(p.pink.r, p.pink.g, p.pink.b,
-            (nk_byte)(150 * (1.0f - pulse))));
-    }
+    if (recording && p.effects)
+        yokipet_ui_paint_rounded_surface(context,nk_rect(bounds.x-3,bounds.y-3,
+            bounds.w+6,bounds.h+6),15,yokipet_ui_color_alpha(p.pink,.20f));
+    yokipet_ui_paint_panel(context,bounds,12,recording ? p.hover_pink :
+        yokipet_ui_color_mix(p.field,p.hover,hover_amount),
+        recording ? p.pink_hover : yokipet_ui_color_mix(p.border_subtle,p.border,hover_amount));
     bool has_shortcut = value && value[0];
     bool can_clear = !recording && has_shortcut;
     bool show_keyboard = recording || !has_shortcut;
@@ -240,7 +261,7 @@ int yokipet_pref_edit(struct nk_context *context, const char *id,
     float group_width = icon_width + text_width + (can_clear ? 20.0f : 0.0f);
     float group_x = bounds.x + NK_MAX(14.0f, (bounds.w - group_width) * .5f);
     float text_x = group_x + icon_width;
-    struct nk_color icon_color = recording ? p.pink :
+    struct nk_color icon_color = recording ? p.accent :
         yokipet_ui_color_mix(p.muted, p.accent, hover_amount);
     if (show_keyboard) {
         struct nk_rect keyboard = nk_rect(group_x, bounds.y + 10, 18, 18);
@@ -258,7 +279,7 @@ int yokipet_pref_edit(struct nk_context *context, const char *id,
         NK_MIN(width + 1, bounds.x + bounds.w - text_x -
         (can_clear ? 24.0f : 8.0f)), font->height);
     nk_draw_text(canvas, text, shown, nk_strlen(shown), font, nk_rgba(0, 0, 0, 0),
-        recording ? p.pink : (has_shortcut ? p.text :
+        recording ? p.accent : (has_shortcut ? p.text :
         yokipet_ui_color_mix(p.muted, p.accent, hover_amount)));
     struct nk_rect clear_bounds = nk_rect(bounds.x + bounds.w - 25,
         bounds.y + 8, 17, 20);
@@ -282,19 +303,83 @@ bool yokipet_pref_button(struct nk_context *context, const char *id,
     form_end(context, &saved); return result;
 }
 
-void yokipet_pref_status(struct nk_context *context, const char *id,
-    const char *title, const char *detail) {
-    int lines = detail_lines(context, detail); FormStyle saved;
-    if (!form_begin(context, id, lines, &saved)) return;
-    YokiPetUIPalette p = yokipet_ui_palette(yokipet_ui_dark(context));
-    nk_layout_row_dynamic(context, 44, 1);
-    struct nk_rect row; nk_widget(&row, context);
-    nk_fill_circle(nk_window_get_canvas(context),
-        nk_rect(row.x, row.y + (row.h - 10) * .5f, 10, 10), p.accent);
-    const struct nk_user_font *font = yokipet_ui_label_font(context);
-    struct nk_rect text = nk_rect(row.x + 20,
-        row.y + (row.h - font->height) * .5f, row.w - 20, font->height);
-    nk_draw_text(nk_window_get_canvas(context), text, title, nk_strlen(title),
-        font, nk_rgba(0, 0, 0, 0), p.text);
-    description(context, detail, lines); form_end(context, &saved);
+int yokipet_pref_audio_actions(struct nk_context *context, const char *title,
+    const char *file, const char *select, const char *play, const char *restore) {
+    const char *labels[] = {select, play, restore};
+    const int count = restore ? 3 : 2;
+    const struct nk_user_font *font = context->style.font;
+    float widths[3], total = 8.0f * (count - 1);
+    for (int i = 0; i < count; ++i) {
+        float w = font->width(font->userdata, font->height, labels[i], nk_strlen(labels[i]));
+        widths[i] = NK_MAX(100.0f, w + 32.0f);
+        total += widths[i];
+    }
+    const struct nk_user_font *label = yokipet_ui_body_font(context);
+    float title_width = label->width(label->userdata, label->height, title, nk_strlen(title)) + 24;
+    float available = nk_window_get_content_region(context).w - 26;
+    bool wrap = available < title_width + 8 + total;
+    int lines = detail_lines(context, file);
+    FormStyle saved;
+    if (!form_begin(context, "press-sound-file", lines + (wrap ? 2 : 0), &saved)) return -1;
+    available = nk_window_get_content_region(context).w;
+    nk_layout_row_begin(context, NK_STATIC, 36, wrap ? 1 : 1 + count);
+    nk_layout_row_push(context, wrap ? available : available - 8 - total);
+    nk_style_push_font(context, label);
+    context->style.text.padding.x += 5;
+    nk_label(context, title, NK_TEXT_LEFT);
+    context->style.text.padding.x -= 5;
+    nk_style_pop_font(context);
+    if (wrap) {
+        nk_layout_row_end(context);
+        description(context, file, lines);
+        nk_layout_row_begin(context, NK_STATIC, 36, count);
+    }
+    int clicked = -1;
+    for (int i = 0; i < count; ++i) {
+        float w = widths[i];
+        if (total > available) w *= (available - 8*(count-1)) / (total - 8*(count-1));
+        nk_layout_row_push(context, w);
+        if (secondary_button(context, labels[i])) clicked = i;
+    }
+    nk_layout_row_end(context);
+    if (!wrap) description(context, file, lines);
+    form_end(context, &saved);
+    return clicked;
+}
+
+bool yokipet_pref_check_button(struct nk_context *context, const char *id,
+    const char *title, const char *summary, const char *button) {
+    FormStyle saved;
+    if (!form_begin(context, id, 0, &saved)) return false;
+    const struct nk_user_font *font = yokipet_ui_body_font(context);
+    const float title_width = font->width(font->userdata, font->height, title, nk_strlen(title))
+        + 2 * (context->style.text.padding.x + 5) + 2;
+    const struct nk_user_font *body = context->style.font;
+    const float button_width = NK_MAX(100.0f, 28 + body->width(body->userdata,
+        body->height, button, nk_strlen(button)));
+    const float remaining = nk_window_get_content_region(context).w - button_width -
+        title_width - 2 * context->style.window.spacing.x;
+    nk_layout_row_begin(context, NK_STATIC, 36, 3);
+    nk_layout_row_push(context, title_width);
+    nk_style_push_font(context, font);
+    const struct nk_vec2 padding = context->style.text.padding;
+    context->style.text.padding.x += 5;
+    nk_label(context, title, NK_TEXT_LEFT);
+    context->style.text.padding = padding;
+    nk_style_pop_font(context);
+    nk_layout_row_push(context, NK_MAX(1.0f, remaining));
+    const struct nk_user_font *caption = yokipet_ui_caption_font(context);
+    struct nk_rect bounds = nk_widget_bounds(context);
+    nk_style_push_font(context, caption);
+    nk_label_colored(context, summary, NK_TEXT_LEFT,
+        yokipet_ui_palette(yokipet_ui_dark(context)).muted);
+    nk_style_pop_font(context);
+    if (*summary && nk_input_is_mouse_hovering_rect(&context->input, bounds) &&
+        caption->width(caption->userdata, caption->height, summary, nk_strlen(summary))
+            > bounds.w - 2 * padding.x) nk_tooltip(context, summary);
+    nk_layout_row_push(context, button_width);
+    bool clicked = secondary_button(context, button);
+    nk_layout_row_end(context);
+    form_end(context, &saved);
+    return clicked;
 }

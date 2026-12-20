@@ -90,7 +90,11 @@ YokiPetResult yokipet_alarms_store(const char *path, const YokiPetAlarms *list,
 
 YokiPetResult yokipet_alarms_load(const char *path, YokiPetAlarms *list,
     YokiPetError *error) {
-    if (!yokipet_path_is_file(path)) return YOKIPET_OK;
+    if (!path || !list) return YOKIPET_ERROR_ARGUMENT;
+    if (yokipet_path_is_missing(path)) {
+        *list = (YokiPetAlarms){0};
+        return YOKIPET_OK;
+    }
     yyjson_doc *doc = yokipet_config_read_document(path, "yokipet/alarms", error);
     if (!doc) return YOKIPET_ERROR_FORMAT;
     yyjson_val *root = yyjson_doc_get_root(doc);
@@ -98,14 +102,20 @@ YokiPetResult yokipet_alarms_load(const char *path, YokiPetAlarms *list,
     YokiPetAlarms loaded = {.dismissed_day=(int)yyjson_get_int(yyjson_obj_get(root,"dismissedDay"))};
     size_t i, n;
     yyjson_val *item;
+    if (!yyjson_is_arr(array)) goto invalid;
     yyjson_arr_foreach(array, i, n, item) {
-        insert_alarm(&loaded, yyjson_get_sint(yyjson_obj_get(item, "due")),
+        if (!yyjson_is_int(yyjson_obj_get(item, "due")) ||
+            !insert_alarm(&loaded, yyjson_get_sint(yyjson_obj_get(item, "due")),
             yyjson_get_str(yyjson_obj_get(item, "text")),
-            yyjson_is_true(yyjson_obj_get(item, "announced")));
+            yyjson_is_true(yyjson_obj_get(item, "announced")))) goto invalid;
     }
     *list = loaded;
     yyjson_doc_free(doc);
     return YOKIPET_OK;
+invalid:
+    yyjson_doc_free(doc);
+    yokipet_error_set(error, YOKIPET_ERROR_FORMAT, "Invalid alarm list or event");
+    return YOKIPET_ERROR_FORMAT;
 }
 
 uint64_t yokipet_timer_elapsed(const YokiPetTimer *timer, uint64_t now) {

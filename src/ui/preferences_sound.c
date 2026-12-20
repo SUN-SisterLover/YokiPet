@@ -8,13 +8,9 @@ static const char *tr(YokiPetApp *app, const char *key, const char *fallback) {
     return yokipet_i18n_get(app->i18n, key, fallback);
 }
 
-static void SDLCALL sound_callback(void *userdata, const char *const *files,
-    int filter) {
-    (void)filter;
-    YokiPetApp *app = userdata;
-    if (!app || !files || !files[0]) return;
+void yokipet_preferences_apply_sound(YokiPetApp *app, const char *path) {
     YokiPetError error = {0};
-    YokiPetResult result = yokipet_app_import_press_sound(app, files[0], &error);
+    YokiPetResult result = yokipet_app_import_press_sound(app, path, &error);
     if (result == YOKIPET_OK)
         result = yokipet_app_play_press_sound(app, true, &error);
     if (result == YOKIPET_OK) {
@@ -25,11 +21,4 @@ static void SDLCALL sound_callback(void *userdata, const char *const *files,
             "Unable to use this audio file", true);
     }
     yokipet_preferences_invalidate(app->preferences);
-}
-
-bool yokipet_preferences_open_sound_dialog(YokiPetApp *app, SDL_Window *parent) {
-    if (!app || !parent) return false;
-    static const SDL_DialogFileFilter filters[] = {{"Audio files", "wav;mp3;flac"}};
-    SDL_ShowOpenFileDialog(sound_callback, app, parent, filters, 1, NULL, false);
-    return true;
 }

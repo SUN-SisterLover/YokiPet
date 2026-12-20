@@ -31,7 +31,7 @@ void yokipet_preferences_import_complete(YokiPetApp *app,
     } else yokipet_preferences_notice_show(app, message, result != YOKIPET_OK);
     if (result == YOKIPET_OK) {
         yokipet_preferences_reload_fonts(app->preferences);
-        SDL_Log("Imported %zu PNG character(s)", imported_count);
+        SDL_Log("Imported %" SDL_PRIu64 " PNG character(s)", (Uint64)imported_count);
     }
     yokipet_preferences_invalidate(app->preferences);
     yokipet_preferences_render(app->preferences);
@@ -51,12 +51,6 @@ static void text(struct nk_context *context, struct nk_command_buffer *canvas,
         nk_rgba(0, 0, 0, 0), color);
 }
 
-static struct nk_rect outline_bounds(struct nk_rect bounds, float thickness) {
-    float inset = thickness * .5f;
-    return nk_rect(bounds.x + inset, bounds.y + inset,
-        NK_MAX(1.0f, bounds.w - thickness), NK_MAX(1.0f, bounds.h - thickness));
-}
-
 static bool import_card(YokiPetPreferences *value, struct nk_context *context) {
     struct nk_rect bounds;
     if (nk_widget(&bounds, context) == NK_WIDGET_INVALID) return false;
@@ -66,22 +60,23 @@ static bool import_card(YokiPetPreferences *value, struct nk_context *context) {
     bool hover = nk_input_is_mouse_hovering_rect(&context->input, bounds);
     float lift = yokipet_ui_animate_eased(context, "model-import-hover",
         hover ? 1.0f : 0.0f, 250.0f, YOKIPET_UI_EASE_STANDARD);
-    bounds.y -= 2.0f * lift;
+    if (yokipet_ui_motion_enabled()) bounds.y -= 4.f * lift;
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    if (hover && p.effects) yokipet_ui_paint_shadow(context, bounds, 14,
-        0, 8, 24, 0, nk_rgba(p.pink.r, p.pink.g, p.pink.b, 89));
-    nk_fill_rect(canvas, bounds, 14, hover ? p.hover_pink : p.hover);
-    yokipet_ui_paint_dashed_rounded(context, bounds, 14, 2, 5, 5,
-        hover ? p.pink : p.accent);
-    float cx = bounds.x + bounds.w * .5f, cy = bounds.y + 94;
-    yokipet_preferences_icon_draw(value, canvas, YOKIPET_UI_ICON_UPLOAD,
-        nk_rect(cx - 20, cy - 20, 40, 40), p.pink);
+    if (hover && p.effects) yokipet_ui_paint_shadow(context,bounds,20,0,5,12,0,p.shadow);
+    yokipet_ui_paint_rounded_surface(context,bounds,20,hover ? p.hover_pink : p.hover);
+    yokipet_ui_paint_dashed_rounded(context,bounds,20,1.5f,6,5,
+        hover ? p.pink_hover : p.lavender);
+    float cx = bounds.x + bounds.w * .5f, cy = bounds.y + 90;
+    yokipet_ui_paint_rounded_surface(context,nk_rect(cx-28,cy-28,56,56),28,
+        hover ? p.selection : p.lavender_wash);
+    yokipet_preferences_icon_draw(value,canvas,YOKIPET_UI_ICON_UPLOAD,
+        nk_rect(cx-15,cy-15,30,30),hover ? p.accent : p.violet);
     const char *label = tr(value->app,
         "pages.preference.model.hints.clickOrDragToImport", "Import PNG image");
     float width = value->ui.caption_font->width(value->ui.caption_font->userdata,
         value->ui.caption_font->height, label, nk_strlen(label));
-    text(context, canvas, nk_rect(cx - width * .5f, cy + 30,
-        NK_MIN(width + 1, bounds.w - 20), 24), label, p.accent,
+    text(context, canvas, nk_rect(cx - NK_MIN(width,bounds.w-20) * .5f, cy + 36,
+        NK_MIN(width + 1, bounds.w - 20), 24), label, hover ? p.accent : p.violet,
         value->ui.caption_font);
     if (hover) yokipet_ui_cursor_hover_rect(context, bounds,
         YOKIPET_UI_CURSOR_POINTER);
@@ -133,17 +128,16 @@ static void model_card(YokiPetPreferences *value, struct nk_context *context,
     snprintf(animation_id, sizeof(animation_id), "model-hover-%s", entry->id);
     float lift = yokipet_ui_animate_eased(context, animation_id,
         hover ? 1.0f : 0.0f, 250.0f, YOKIPET_UI_EASE_SWIFT);
-    bounds.y -= 3.0f * lift;
+    if (yokipet_ui_motion_enabled()) bounds.y -= 4.f * lift;
     struct nk_command_buffer *canvas = nk_window_get_canvas(context);
-    if (selected && p.effects) yokipet_ui_paint_shadow(context, bounds,
-        14, 0, 8, 20, 0, nk_rgba(p.pink.r, p.pink.g, p.pink.b, 89));
-    else if (hover && p.effects) yokipet_ui_paint_shadow(context, bounds,
-        14, 0, 10, 28, 0, nk_rgba(p.accent.r, p.accent.g, p.accent.b, 46));
-    nk_fill_rect(canvas, bounds, 14, p.surface);
-    float preview_height = NK_MIN(128.0f, bounds.w * .8f);
-    struct nk_rect preview = nk_rect(bounds.x + 1, bounds.y + 1,
-        bounds.w - 2, preview_height);
-    nk_fill_rect(canvas, preview, 12, p.field);
+    if (p.effects) yokipet_ui_paint_shadow(context,bounds,20,0,hover ? 5.f : 3.f,
+        hover ? 12.f : 7.f,0,p.shadow);
+    yokipet_ui_paint_panel(context,bounds,20,p.surface,selected ? p.pink_hover :
+        yokipet_ui_color_mix(p.border_subtle,p.pink,lift));
+    float preview_height = NK_MIN(120.f, bounds.w * .8f);
+    struct nk_rect preview = nk_rect(bounds.x + 8, bounds.y + 8,
+        bounds.w - 16, preview_height);
+    yokipet_ui_paint_rounded_surface(context,preview,14,selected ? p.hover_pink : p.hover);
     float raster_scale = value->ui.raster_scale > 0.0f ? value->ui.raster_scale : 1.0f;
     const YokiPetModelCover *cover = yokipet_preferences_model_cover(app, entry,
         NK_MAX(1, (int)lroundf(preview.w * raster_scale)),
@@ -161,12 +155,16 @@ static void model_card(YokiPetPreferences *value, struct nk_context *context,
         model_name(app, entry), p.text, value->ui.label_font);
     text(context, canvas, nk_rect(bounds.x + 13, info_y + 24, bounds.w - 26, 20),
         "PNG", p.muted, value->ui.caption_font);
-    struct nk_rect actions = nk_rect(bounds.x + 1, bounds.y + bounds.h - 39,
-        bounds.w - 2, 38);
-    nk_fill_rect(canvas, actions, 0, p.field);
+    struct nk_rect actions = nk_rect(bounds.x+6,bounds.y+bounds.h-43,bounds.w-12,36);
+    yokipet_ui_paint_rounded_surface(context,actions,12,p.hover);
     bool deletable = !entry->preset;
-    float action_width = actions.w / (deletable ? 3.0f : 2.0f);
-    struct nk_rect first = nk_rect(actions.x, actions.y, action_width, actions.h);
+    const char *adjust = tr(app, "pages.preference.model.adjust.title", "Position adjustment");
+    const struct nk_user_font *caption = value->ui.caption_font;
+    float label_width = caption->width(caption->userdata, caption->height, adjust, nk_strlen(adjust));
+    float adjustment_width = NK_MIN(actions.w - (deletable ? 84 : 46),
+        NK_MAX(actions.w * .5f, label_width + 36));
+    float action_width = (actions.w - adjustment_width) / (deletable ? 2.0f : 1.0f);
+    struct nk_rect first = nk_rect(actions.x, actions.y, adjustment_width, actions.h);
     struct nk_rect second = nk_rect(first.x + first.w, actions.y, action_width, actions.h);
     struct nk_rect third = nk_rect(second.x + second.w, actions.y, action_width, actions.h);
     nk_stroke_line(canvas, second.x, second.y + 10, second.x,
@@ -174,25 +172,28 @@ static void model_card(YokiPetPreferences *value, struct nk_context *context,
     bool first_hover = nk_input_is_mouse_hovering_rect(&context->input, first);
     bool second_hover = nk_input_is_mouse_hovering_rect(&context->input, second);
     bool third_hover = deletable && nk_input_is_mouse_hovering_rect(&context->input, third);
-    if (first_hover) nk_fill_rect(canvas, first, 0, p.hover_pink);
-    if (second_hover) nk_fill_rect(canvas, second, 0, p.hover_pink);
-    if (third_hover) nk_fill_rect(canvas, third, 0, p.hover_pink);
-    action_icon(value, canvas, first, YOKIPET_UI_ICON_WAND,
-        first_hover ? p.pink : p.muted);
+    if (first_hover) yokipet_ui_paint_rounded_surface(context,first,12,p.selection);
+    if (second_hover) yokipet_ui_paint_rounded_surface(context,second,12,p.selection);
+    if (third_hover) yokipet_ui_paint_rounded_surface(context,third,12,p.selection);
+    struct nk_color adjust_color = first_hover ? p.accent : p.violet;
+    if (first.w >= label_width + 30) {
+        float x = first.x + (first.w - label_width - 22) * .5f;
+        yokipet_preferences_icon_draw(value, canvas, YOKIPET_UI_ICON_WAND,
+            nk_rect(x, first.y + 11, 16, 16), adjust_color);
+        text(context, canvas, nk_rect(x + 22, first.y + 8, label_width + 2, 22),
+            adjust, adjust_color, caption);
+    } else {
+        action_icon(value, canvas, first, YOKIPET_UI_ICON_WAND, adjust_color);
+        if (first_hover) nk_tooltip(context, adjust);
+    }
     action_icon(value, canvas, second, YOKIPET_UI_ICON_FOLDER,
-        second_hover ? p.pink : p.muted);
+        second_hover ? p.accent : p.violet);
     if (deletable) {
         nk_stroke_line(canvas, third.x, third.y + 10, third.x,
             third.y + third.h - 10, 1, p.border_subtle);
         action_icon(value, canvas, third, YOKIPET_UI_ICON_TRASH,
             third_hover ? p.danger : p.muted);
     }
-    float outline_width = selected ? 2.0f : 1.0f;
-    struct nk_rect outline = outline_bounds(bounds, outline_width);
-    struct nk_color outline_color = selected ? p.pink :
-        yokipet_ui_color_mix(p.border_subtle, p.accent, lift);
-    nk_stroke_rect(canvas, outline, 14.0f - outline_width * .5f,
-        outline_width, outline_color);
     if (hover) yokipet_ui_cursor_hover_rect(context, bounds,
         YOKIPET_UI_CURSOR_POINTER);
     if (first_hover && nk_input_is_mouse_click_in_rect(&context->input,
@@ -210,8 +211,6 @@ void yokipet_preferences_page_model(YokiPetPreferences *value,
     struct nk_context *context) {
     YokiPetApp *app = value->app;
     yokipet_preferences_model_covers_begin();
-    yokipet_pref_section(context, tr(app,
-        "pages.preference.model.title", "Characters"));
     float width = nk_window_get_content_region(context).w;
     int columns = width >= 780 ? 4 : width >= 620 ? 3 : width >= 400 ? 2 : 1;
     struct nk_vec2 old_spacing = context->style.window.spacing;

@@ -27,7 +27,14 @@ static bool contains_text(const char *path, const char *needle) {
 void test_config(void) {
     YokiPetConfig value;
     yokipet_config_defaults(&value);
+    CHECK(value.app.theme == YOKIPET_THEME_LIGHT);
+    value.app.theme = YOKIPET_THEME_DARK;
     CHECK(value.window.width == YOKIPET_PET_BASE_SIZE);
+    CHECK(strcmp(value.shortcuts.reference_switch, "Control+Alt+F9") == 0);
+    CHECK(!value.shortcuts.reference_global[YOKIPET_REF_ZOOM_IN]);
+    value.shortcuts.desktop_global[YOKIPET_KEY_MIRROR] = true;
+    value.shortcuts.reference_global[YOKIPET_REF_ZOOM_IN] = true;
+    snprintf(value.shortcuts.reference_switch, sizeof(value.shortcuts.reference_switch), "F17");
     CHECK(value.window.height == YOKIPET_PET_BASE_SIZE);
     CHECK(value.window.visible && value.window.always_on_top);
     CHECK(!value.window.keep_in_screen);
@@ -110,6 +117,12 @@ void test_config(void) {
     yokipet_config_defaults(&loaded);
     CHECK(yokipet_preferences_load(preferences, &loaded, &error) == YOKIPET_OK);
     CHECK(loaded.model.mirror);
+    CHECK(loaded.app.theme == YOKIPET_THEME_DARK);
+    CHECK(!strcmp(loaded.shortcuts.reference_switch, "F17"));
+    CHECK(loaded.shortcuts.desktop_global[YOKIPET_KEY_MIRROR]);
+    CHECK(!loaded.shortcuts.desktop_global[YOKIPET_KEY_SETTINGS]);
+    CHECK(loaded.shortcuts.reference_global[YOKIPET_REF_ZOOM_IN]);
+    CHECK(!loaded.shortcuts.reference_global[YOKIPET_REF_ZOOM_OUT]);
     CHECK(!loaded.shortcuts.reference[YOKIPET_REF_ROTATE][0]);
     CHECK(strcmp(loaded.shortcuts.reference[YOKIPET_REF_FLIP_X], "F14") == 0);
     CHECK(!loaded.sound.enabled && loaded.sound.volume_percent == 42.0f);
